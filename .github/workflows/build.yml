@@ -1,0 +1,66 @@
+name: Build OneDial APK & Play Store AAB
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode release keystore (if configured)
+        id: keystore
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/release.jks"
+          echo "store_file=${{ github.workspace }}/release.jks" >> "$GITHUB_OUTPUT"
+
+      - name: Build Debug APK (instant OnePlus install)
+        run: ./gradlew assembleFossDebug --stacktrace
+
+      - name: Build Release APK & Play Store AAB
+        env:
+          SIGNING_STORE_FILE: ${{ steps.keystore.outputs.store_file }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew assembleGplayRelease bundleGplayRelease --stacktrace
+
+      - name: Upload OnePlus Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OneDial-OnePlus-Debug-APK
+          path: app/build/outputs/apk/foss/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OneDial-Release-APK
+          path: app/build/outputs/apk/gplay/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload Google Play Store AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: OneDial-PlayStore-AAB
+          path: app/build/outputs/bundle/gplayRelease/*.aab
+          if-no-files-found: error

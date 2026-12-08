@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ripple_foreground">#33FFFFFF</color>
+    <color name="oneplus_red">#EB0028</color>
+    <color name="oneplus_red_dark">#C80022</color>
+    <color name="oneplus_green">#00C853</color>
+    <color name="oneplus_amoled_bg">#000000</color>
+    <color name="oneplus_surface_dark">#161616</color>
+    <color name="color_primary">@color/oneplus_red</color>
+    <color name="color_primary_dark">@color/oneplus_red_dark</color>
+    <color name="color_accent">@color/oneplus_red</color>
+    <color name="color_missed_call">@color/oneplus_red</color>
+    <color name="color_outgoing_call">@color/oneplus_green</color>
+    <color name="color_incoming_call">@color/md_blue_600</color>
+</resources>

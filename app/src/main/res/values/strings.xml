@@ -76,6 +76,9 @@
     <string name="call_recording_permission_needed">Microphone permission is required to record calls</string>
     <string name="tab_all">All</string>
     <string name="tab_missed">Missed</string>
+    <string name="tab_recordings">Recordings</string>
+    <string name="no_recordings_found">No call recordings found</string>
+    <string name="grant_audio_permission">Allow audio access to view recordings</string>
     <string name="sim_1">SIM1</string>
     <string name="sim_2">SIM2</string>
     <string name="call_label">Call</string>

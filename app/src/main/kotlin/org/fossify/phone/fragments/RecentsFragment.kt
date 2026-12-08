@@ -1,6 +1,9 @@
 package org.fossify.phone.fragments
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.CallLog
 import android.util.AttributeSet
 import androidx.core.content.ContextCompat
@@ -21,6 +24,7 @@ import org.fossify.commons.models.contacts.Contact
 import org.fossify.phone.R
 import org.fossify.phone.activities.MainActivity
 import org.fossify.phone.activities.SimpleActivity
+import org.fossify.phone.adapters.CallRecordingsAdapter
 import org.fossify.phone.adapters.RecentCallsAdapter
 import org.fossify.phone.databinding.FragmentRecentsBinding
 import org.fossify.phone.extensions.config
@@ -28,6 +32,7 @@ import org.fossify.phone.extensions.runAfterAnimations
 import org.fossify.phone.extensions.startAddContactIntent
 import org.fossify.phone.extensions.startCallWithConfirmationCheck
 import org.fossify.phone.extensions.startContactDetailsIntent
+import org.fossify.phone.helpers.CallRecordingsHelper
 import org.fossify.phone.helpers.RecentsHelper
 import org.fossify.phone.interfaces.RefreshItemsListener
 import org.fossify.phone.models.CallLogItem
@@ -37,12 +42,19 @@ class RecentsFragment(
     context: Context, attributeSet: AttributeSet,
 ) : MyViewPagerFragment<MyViewPagerFragment.RecentsInnerBinding>(context, attributeSet), RefreshItemsListener {
 
+    companion object {
+        private const val FILTER_ALL = 0
+        private const val FILTER_MISSED = 1
+        private const val FILTER_RECORDINGS = 2
+    }
+
     private lateinit var binding: FragmentRecentsBinding
     private var allRecentCalls = listOf<CallLogItem>()
     private var recentsAdapter: RecentCallsAdapter? = null
+    private var recordingsAdapter: CallRecordingsAdapter? = null
 
     private var searchQuery: String? = null
-    private var showMissedOnly: Boolean = false
+    private var activeFilterMode: Int = FILTER_ALL
     private var recentsHelper = RecentsHelper(context)
 
     override fun onFinishInflate() {
@@ -67,18 +79,28 @@ class RecentsFragment(
         }
 
         binding.recentsFilterAll.setOnClickListener {
-            if (showMissedOnly) {
-                showMissedOnly = false
+            if (activeFilterMode != FILTER_ALL) {
+                activeFilterMode = FILTER_ALL
+                CallRecordingsHelper.stopPlayback()
                 updateFilterPillUI()
                 applyCurrentFilters()
             }
         }
 
         binding.recentsFilterMissed.setOnClickListener {
-            if (!showMissedOnly) {
-                showMissedOnly = true
+            if (activeFilterMode != FILTER_MISSED) {
+                activeFilterMode = FILTER_MISSED
+                CallRecordingsHelper.stopPlayback()
                 updateFilterPillUI()
                 applyCurrentFilters()
+            }
+        }
+
+        binding.recentsFilterRecordings.setOnClickListener {
+            if (activeFilterMode != FILTER_RECORDINGS) {
+                activeFilterMode = FILTER_RECORDINGS
+                updateFilterPillUI()
+                loadAndShowRecordings()
             }
         }
         updateFilterPillUI()
@@ -87,21 +109,88 @@ class RecentsFragment(
     private fun updateFilterPillUI() {
         val activeColor = ContextCompat.getColor(context, android.R.color.white)
         val inactiveColor = ContextCompat.getColor(context, R.color.op_text_secondary)
-        if (showMissedOnly) {
-            binding.recentsFilterAll.background = null
-            binding.recentsFilterAll.setTextColor(inactiveColor)
-            binding.recentsFilterMissed.setBackgroundResource(R.drawable.bg_oneplus_segment_active)
-            binding.recentsFilterMissed.setTextColor(activeColor)
+
+        val pills = listOf(
+            binding.recentsFilterAll to FILTER_ALL,
+            binding.recentsFilterMissed to FILTER_MISSED,
+            binding.recentsFilterRecordings to FILTER_RECORDINGS
+        )
+        pills.forEach { (view, mode) ->
+            if (activeFilterMode == mode) {
+                view.setBackgroundResource(R.drawable.bg_oneplus_segment_active)
+                view.setTextColor(activeColor)
+            } else {
+                view.background = null
+                view.setTextColor(inactiveColor)
+            }
+        }
+
+        binding.recentsHeaderTitle.setText(
+            if (activeFilterMode == FILTER_RECORDINGS) R.string.tab_recordings else R.string.calls
+        )
+    }
+
+    private fun hasAudioReadPermission(): Boolean {
+        val perm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
         } else {
-            binding.recentsFilterAll.setBackgroundResource(R.drawable.bg_oneplus_segment_active)
-            binding.recentsFilterAll.setTextColor(activeColor)
-            binding.recentsFilterMissed.background = null
-            binding.recentsFilterMissed.setTextColor(inactiveColor)
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        return ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun loadAndShowRecordings() {
+        binding.recentsList.beGone()
+        binding.recentsPlaceholder2.beGone()
+        if (!hasAudioReadPermission()) {
+            binding.recentsRecordingsList.beGone()
+            binding.recentsPlaceholder.text = context.getString(R.string.grant_audio_permission)
+            binding.recentsPlaceholder.beVisible()
+            (activity as? MainActivity)?.requestAudioPermissionForRecordings()
+            return
+        }
+
+        ensureBackgroundThread {
+            val items = CallRecordingsHelper.loadCallRecordings(context)
+            activity?.runOnUiThread {
+                if (activeFilterMode != FILTER_RECORDINGS) return@runOnUiThread
+                if (items.isEmpty()) {
+                    binding.recentsRecordingsList.beGone()
+                    binding.recentsPlaceholder.text = context.getString(R.string.no_recordings_found)
+                    binding.recentsPlaceholder.beVisible()
+                } else {
+                    binding.recentsPlaceholder.beGone()
+                    binding.recentsRecordingsList.beVisible()
+                    if (recordingsAdapter == null) {
+                        recordingsAdapter = CallRecordingsAdapter(items) { recording ->
+                            CallRecordingsHelper.togglePlayback(context, recording.uri) {
+                                activity?.runOnUiThread {
+                                    recordingsAdapter?.notifyDataSetChanged()
+                                }
+                            }
+                        }
+                        binding.recentsRecordingsList.adapter = recordingsAdapter
+                    } else {
+                        recordingsAdapter?.updateItems(items)
+                    }
+                }
+            }
+        }
+    }
+
+    fun onAudioPermissionResult(granted: Boolean) {
+        if (activeFilterMode == FILTER_RECORDINGS) {
+            if (granted) {
+                loadAndShowRecordings()
+            } else {
+                binding.recentsPlaceholder.text = context.getString(R.string.grant_audio_permission)
+                binding.recentsPlaceholder.beVisible()
+            }
         }
     }
 
     private fun getBaseFilteredCalls(): List<CallLogItem> {
-        return if (showMissedOnly) {
+        return if (activeFilterMode == FILTER_MISSED) {
             allRecentCalls.filter { item ->
                 item is RecentCall && item.type == CallLog.Calls.MISSED_TYPE
             }
@@ -111,9 +200,18 @@ class RecentsFragment(
     }
 
     private fun applyCurrentFilters() {
+        if (activeFilterMode == FILTER_RECORDINGS) {
+            loadAndShowRecordings()
+            return
+        }
+        binding.recentsRecordingsList.beGone()
+        binding.recentsPlaceholder.text = context.getString(
+            if (context.hasPermission(PERMISSION_READ_CALL_LOG)) R.string.no_previous_calls else R.string.could_not_access_the_call_history
+        )
         if (searchQuery.isNullOrEmpty()) {
             val filtered = getBaseFilteredCalls()
             showOrHidePlaceholder(filtered.isEmpty())
+            binding.recentsList.beGoneIf(filtered.isEmpty())
             recentsAdapter?.updateItems(filtered)
         } else {
             updateSearchResult()
@@ -164,7 +262,7 @@ class RecentsFragment(
             val recentCalls = allRecentCalls
                 .filterIsInstance<RecentCall>()
                 .filter {
-                    (!showMissedOnly || it.type == CallLog.Calls.MISSED_TYPE) &&
+                    (activeFilterMode != FILTER_MISSED || it.type == CallLog.Calls.MISSED_TYPE) &&
                         (it.name.contains(fixedText, true) || it.doesContainPhoneNumber(fixedText))
                 }
                 .sortedWith(
@@ -250,6 +348,10 @@ class RecentsFragment(
     private fun refreshCallLog(loadAll: Boolean = false, callback: (() -> Unit)? = null) {
         getRecentCalls(loadAll) {
             allRecentCalls = it
+            if (activeFilterMode == FILTER_RECORDINGS) {
+                callback?.invoke()
+                return@getRecentCalls
+            }
             if (searchQuery.isNullOrEmpty()) {
                 val filtered = getBaseFilteredCalls()
                 activity?.runOnUiThread { gotRecents(filtered) }

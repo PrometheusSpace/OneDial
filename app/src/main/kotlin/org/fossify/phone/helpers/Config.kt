@@ -143,6 +143,10 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(ONEPLUS_DEFAULTS_APPLIED, false)
         set(applied) = prefs.edit().putBoolean(ONEPLUS_DEFAULTS_APPLIED, applied).apply()
 
+    var askedDefaultDialerOnce: Boolean
+        get() = prefs.getBoolean(ASKED_DEFAULT_DIALER_ONCE, false)
+        set(asked) = prefs.edit().putBoolean(ASKED_DEFAULT_DIALER_ONCE, asked).apply()
+
     fun applyOnePlusDefaultsIfNeeded() {
         if (!onePlusDefaultsApplied) {
             prefs.edit()

@@ -1,12 +1,9 @@
 package org.fossify.phone.activities
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.media.AudioManager
@@ -23,7 +20,6 @@ import android.view.WindowManager
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.ImageView
-import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.postDelayed
 import androidx.core.view.children
@@ -69,15 +65,6 @@ class CallActivity : SimpleActivity() {
     private var dialpadHeight = 0f
 
     private var audioRouteChooserDialog: DynamicBottomSheetChooserDialog? = null
-    private val callRecorderHelper = CallRecorderHelper()
-    private val recordAudioPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) {
-                startCallRecording()
-            } else {
-                toast(R.string.call_recording_permission_needed)
-            }
-        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,7 +100,6 @@ class CallActivity : SimpleActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        stopCallRecording(showToast = false)
         CallManager.removeListener(callCallback)
         disableProximitySensor()
 
@@ -182,10 +168,6 @@ class CallActivity : SimpleActivity() {
                 addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
                 startActivity(this)
             }
-        }
-
-        callToggleRecord.setOnClickListener {
-            toggleCallRecording()
         }
 
         callSwap.setOnClickListener {
@@ -258,7 +240,7 @@ class CallActivity : SimpleActivity() {
         val inactiveColor = getInactiveButtonColor()
         arrayOf(
             callToggleMicrophone, callToggleSpeaker, callDialpad,
-            callToggleHold, callAdd, callToggleRecord, callSwap, callMerge, callManage
+            callToggleHold, callAdd, callSwap, callMerge, callManage
         ).forEach {
             it.applyColorFilter(bgColor.getContrastColor())
             it.background.applyColorFilter(inactiveColor)
@@ -266,7 +248,7 @@ class CallActivity : SimpleActivity() {
 
         arrayOf(
             callToggleMicrophone, callToggleSpeaker, callDialpad,
-            callToggleHold, callAdd, callToggleRecord, callSwap, callMerge, callManage
+            callToggleHold, callAdd, callSwap, callMerge, callManage
         ).forEach { imageView ->
             imageView.setOnLongClickListener {
                 if (!imageView.contentDescription.isNullOrEmpty()) {
@@ -589,62 +571,6 @@ class CallActivity : SimpleActivity() {
         binding.holdStatusLabel.beInvisibleIf(!isOnHold)
     }
 
-    private fun toggleCallRecording() {
-        if (callRecorderHelper.isRecording) {
-            stopCallRecording(showToast = true)
-            return
-        }
-
-        val hasPermission = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
-
-        if (hasPermission) {
-            startCallRecording()
-        } else {
-            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
-
-    private fun startCallRecording() {
-        val callerLabel = callContact?.let { getContactNameOrNumber(it) } ?: "Call"
-        if (callRecorderHelper.startRecording(this, callerLabel)) {
-            updateRecordButton(true)
-            binding.recordingStatusLabel.text = getString(R.string.recording_in_progress, 0.getFormattedDuration())
-            binding.recordingStatusLabel.beVisible()
-            toast(R.string.recording_started)
-        } else {
-            updateRecordButton(false)
-            toast(R.string.recording_failed)
-        }
-    }
-
-    private fun stopCallRecording(showToast: Boolean) {
-        if (!callRecorderHelper.isRecording) return
-        val saved = callRecorderHelper.stopRecording()
-        runOnUiThread {
-            updateRecordButton(false)
-            binding.recordingStatusLabel.beGone()
-            if (showToast && saved) {
-                toast(R.string.recording_saved)
-            }
-        }
-    }
-
-    private fun updateRecordButton(isRecording: Boolean) {
-        val button = binding.callToggleRecord
-        button.contentDescription = getString(if (isRecording) R.string.stop_recording else R.string.record_call)
-        if (isRecording) {
-            val activeColor = getColor(R.color.oneplus_red)
-            button.background.applyColorFilter(activeColor)
-            button.applyColorFilter(activeColor.getContrastColor())
-        } else {
-            button.background.applyColorFilter(getInactiveButtonColor())
-            button.applyColorFilter(getProperBackgroundColor().getContrastColor())
-        }
-    }
-
     private fun updateOtherPersonsInfo(avatarUri: String?) {
         if (callContact == null) {
             return
@@ -761,7 +687,6 @@ class CallActivity : SimpleActivity() {
                 || state == Call.STATE_DISCONNECTING || state == Call.STATE_HOLDING)
             setActionButtonEnabled(binding.callToggleHold, isSingleCallActionsEnabled)
             setActionButtonEnabled(binding.callAdd, isSingleCallActionsEnabled)
-            setActionButtonEnabled(binding.callToggleRecord, !isCallEnded && state == Call.STATE_ACTIVE)
         } else if (phoneState is TwoCalls) {
             updateCallState(phoneState.active)
             updateCallOnHoldState(phoneState.onHold)
@@ -833,7 +758,6 @@ class CallActivity : SimpleActivity() {
     }
 
     private fun endCall() {
-        stopCallRecording(showToast = true)
         CallManager.reject()
         disableProximitySensor()
         audioRouteChooserDialog?.dismissAllowingStateLoss()
@@ -898,13 +822,6 @@ class CallActivity : SimpleActivity() {
             callDuration = CallManager.getPrimaryCall().getCallDuration()
             if (!isCallEnded) {
                 binding.callStatusLabel.text = callDuration.getFormattedDuration()
-                if (callRecorderHelper.isRecording) {
-                    binding.recordingStatusLabel.text = getString(
-                        R.string.recording_in_progress,
-                        callRecorderHelper.getRecordingDurationSeconds().getFormattedDuration()
-                    )
-                    binding.recordingStatusLabel.beVisible()
-                }
                 callDurationHandler.postDelayed(this, 1000)
             }
         }

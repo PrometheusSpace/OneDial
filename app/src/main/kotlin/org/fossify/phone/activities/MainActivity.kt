@@ -1,5 +1,6 @@
 package org.fossify.phone.activities
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
@@ -9,12 +10,14 @@ import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.graphics.drawable.LayerDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.provider.Settings
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.snackbar.Snackbar
 import me.grantland.widget.AutofitHelper
@@ -44,6 +47,7 @@ import org.fossify.phone.fragments.ContactsFragment
 import org.fossify.phone.fragments.FavoritesFragment
 import org.fossify.phone.fragments.MyViewPagerFragment
 import org.fossify.phone.fragments.RecentsFragment
+import org.fossify.phone.helpers.CallRecordingsHelper
 import org.fossify.phone.helpers.OPEN_DIAL_PAD_AT_LAUNCH
 import org.fossify.phone.helpers.RecentsHelper
 import org.fossify.phone.helpers.tabsList
@@ -60,6 +64,10 @@ class MainActivity : SimpleActivity() {
     private var launchedDialer = false
     private var isDialpadSheetVisible = true
     private val dialpadBuffer = StringBuilder()
+    private val audioPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            getRecentsFragment()?.onAudioPermissionResult(granted)
+        }
     private var storedShowTabs = 0
     private var storedFontSize = 0
     private var storedStartNameWithSurname = false
@@ -101,7 +109,12 @@ class MainActivity : SimpleActivity() {
                 }
             }
         } else {
-            launchSetDefaultDialerIntent()
+            if (!config.askedDefaultDialerOnce) {
+                config.askedDefaultDialerOnce = true
+                launchSetDefaultDialerIntent()
+            } else {
+                checkContactPermissions()
+            }
         }
 
         if (isQPlus() && (config.blockUnknownNumbers || config.blockHiddenNumbers)) {
@@ -208,7 +221,17 @@ class MainActivity : SimpleActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        CallRecordingsHelper.stopPlayback()
         EventBus.getDefault().unregister(this)
+    }
+
+    fun requestAudioPermissionForRecordings() {
+        val perm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        audioPermissionLauncher.launch(perm)
     }
 
     private fun refreshMenuItems() {

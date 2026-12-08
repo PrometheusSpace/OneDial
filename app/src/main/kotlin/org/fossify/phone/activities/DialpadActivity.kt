@@ -186,14 +186,14 @@ class DialpadActivity : SimpleActivity() {
         }
 
         val properPrimaryColor = getProperPrimaryColor()
-        val onePlusCallGreen = getColor(R.color.oneplus_green)
+        val oneDialCallRed = getColor(R.color.oneplus_red)
         binding.apply {
             val callIcon = resources.getColoredDrawableWithColor(
                 drawableId = R.drawable.ic_phone_vector,
-                color = onePlusCallGreen.getContrastColor()
+                color = oneDialCallRed.getContrastColor()
             )
             dialpadCallButton.setImageDrawable(callIcon)
-            dialpadCallButton.background.applyColorFilter(onePlusCallGreen)
+            dialpadCallButton.background.applyColorFilter(oneDialCallRed)
 
             letterFastscroller.textColor = getProperTextColor().getColorStateList()
             letterFastscroller.pressedTextColor = properPrimaryColor

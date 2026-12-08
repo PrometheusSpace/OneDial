@@ -13,9 +13,9 @@
     <color name="op_text_secondary">#9E9E9E</color>
     <color name="op_segment_track">#1C1C1E</color>
     <color name="op_segment_active">#48484A</color>
-    <color name="color_primary">@color/op_call_green</color>
+    <color name="color_primary">@color/oneplus_red</color>
     <color name="color_primary_dark">@color/op_amoled_black</color>
-    <color name="color_accent">@color/op_call_green</color>
+    <color name="color_accent">@color/oneplus_red</color>
     <color name="color_missed_call">@color/op_missed_coral</color>
     <color name="color_outgoing_call">@color/op_call_green</color>
     <color name="color_incoming_call">@color/md_blue_600</color>

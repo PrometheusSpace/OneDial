@@ -149,8 +149,8 @@ class Config(context: Context) : BaseConfig(context) {
             defaultTab = TAB_CALL_HISTORY
             backgroundColor = Color.BLACK
             textColor = Color.WHITE
-            primaryColor = Color.parseColor("#4EB857")
-            accentColor = Color.parseColor("#4EB857")
+            primaryColor = Color.parseColor("#EB0028")
+            accentColor = Color.parseColor("#EB0028")
             onePlusDefaultsApplied = true
         }
     }

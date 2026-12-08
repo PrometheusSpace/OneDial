@@ -172,7 +172,7 @@
             android:padding="@dimen/activity_margin"
             android:src="@drawable/ic_dialpad_vector"
             android:visibility="gone"
-            app:backgroundTint="@color/op_call_green"
+            app:backgroundTint="@color/oneplus_red"
             app:layout_constraintBottom_toTopOf="@+id/main_tabs_holder"
             app:layout_constraintEnd_toEndOf="parent"
             app:rippleColor="@color/pressed_item_foreground" />

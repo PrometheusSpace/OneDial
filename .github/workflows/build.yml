@@ -85,3 +85,25 @@ jobs:
           name: OneDial-PlayStore-AAB
           path: app/build/outputs/bundle/gplayRelease/*.aab
           if-no-files-found: error
+
+      - name: Check Play Store deploy key
+        id: play_auth
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_JSON" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "PLAY_STORE_SERVICE_ACCOUNT_JSON secret not set; skipping automatic Play Store upload."
+          fi
+
+      - name: Auto-upload signed AAB to Google Play (Internal testing)
+        if: ${{ github.event_name != 'pull_request' && steps.play_auth.outputs.enabled == 'true' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+          packageName: com.developernumberone.onedial
+          releaseFiles: app/build/outputs/bundle/gplayRelease/*.aab
+          track: internal
+          status: completed

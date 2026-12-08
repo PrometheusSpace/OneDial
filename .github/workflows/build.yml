@@ -28,10 +28,18 @@ jobs:
         id: keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/release.jks"
             echo "store_file=${{ github.workspace }}/release.jks" >> "$GITHUB_OUTPUT"
+            DETECTED_ALIAS=$(keytool -list -keystore "${{ github.workspace }}/release.jks" -storepass "$SIGNING_STORE_PASSWORD" 2>/dev/null | grep -i "PrivateKeyEntry" | head -n 1 | cut -d',' -f1 | xargs || true)
+            if [ -n "$DETECTED_ALIAS" ]; then
+              echo "key_alias=$DETECTED_ALIAS" >> "$GITHUB_OUTPUT"
+            else
+              echo "key_alias=$SIGNING_KEY_ALIAS" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "No KEYSTORE_BASE64 secret configured; release artifacts will be unsigned."
           fi
@@ -48,7 +56,7 @@ jobs:
         env:
           SIGNING_STORE_FILE: ${{ steps.keystore.outputs.store_file }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_ALIAS: ${{ steps.keystore.outputs.key_alias }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           set -o pipefail

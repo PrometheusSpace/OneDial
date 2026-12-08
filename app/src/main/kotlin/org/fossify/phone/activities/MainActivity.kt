@@ -69,7 +69,6 @@ class MainActivity : SimpleActivity() {
         config.applyOnePlusDefaultsIfNeeded()
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-        appLaunched(BuildConfig.APPLICATION_ID)
         setupOptionsMenu()
         refreshMenuItems()
         setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.mainTabsHolder))

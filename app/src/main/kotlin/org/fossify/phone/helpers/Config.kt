@@ -145,6 +145,11 @@ class Config(context: Context) : BaseConfig(context) {
 
     fun applyOnePlusDefaultsIfNeeded() {
         if (!onePlusDefaultsApplied) {
+            prefs.edit()
+                .putBoolean("is_using_system_theme", false)
+                .putBoolean("is_using_auto_theme", false)
+                .putBoolean("is_using_shared_theme", false)
+                .apply()
             showTabs = TAB_CONTACTS or TAB_CALL_HISTORY
             defaultTab = TAB_CALL_HISTORY
             backgroundColor = Color.BLACK

@@ -37,7 +37,12 @@ jobs:
           fi
 
       - name: Build Debug APK (instant OnePlus install)
-        run: ./gradlew assembleFossDebug --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleFossDebug --stacktrace 2>&1 | tee debug-build.log || {
+            echo "::error::$(grep -E '^(e: |FAILURE:|> |Caused by:|Execution failed)' debug-build.log | head -n 15 | tr '\n' ' | ')"
+            exit 1
+          }
 
       - name: Build Release APK & Play Store AAB
         env:
@@ -45,7 +50,12 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew assembleGplayRelease bundleGplayRelease --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleGplayRelease bundleGplayRelease --stacktrace 2>&1 | tee release-build.log || {
+            echo "::error::$(grep -E '^(e: |FAILURE:|> |Caused by:|Execution failed)' release-build.log | head -n 15 | tr '\n' ' | ')"
+            exit 1
+          }
 
       - name: Upload OnePlus Debug APK
         uses: actions/upload-artifact@v4

@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.graphics.drawable.LayerDrawable
@@ -32,10 +33,13 @@ import org.fossify.phone.adapters.ViewPagerAdapter
 import org.fossify.phone.databinding.ActivityMainBinding
 import org.fossify.phone.dialogs.ChangeSortingDialog
 import org.fossify.phone.dialogs.FilterContactSourcesDialog
+import org.fossify.phone.extensions.areMultipleSIMsAvailable
+import org.fossify.phone.extensions.callContactWithSim
 import org.fossify.phone.extensions.clearMissedCalls
 import org.fossify.phone.extensions.config
 import org.fossify.phone.extensions.handleFullScreenNotificationsPermission
 import org.fossify.phone.extensions.launchCreateNewContactIntent
+import org.fossify.phone.extensions.startCallWithConfirmationCheck
 import org.fossify.phone.fragments.ContactsFragment
 import org.fossify.phone.fragments.FavoritesFragment
 import org.fossify.phone.fragments.MyViewPagerFragment
@@ -54,6 +58,8 @@ class MainActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityMainBinding::inflate)
 
     private var launchedDialer = false
+    private var isDialpadSheetVisible = true
+    private val dialpadBuffer = StringBuilder()
     private var storedShowTabs = 0
     private var storedFontSize = 0
     private var storedStartNameWithSurname = false
@@ -104,6 +110,7 @@ class MainActivity : SimpleActivity() {
         }
 
         setupTabs()
+        setupOnePlusDialpadSheet()
         Contact.sorting = config.sorting
     }
 
@@ -122,6 +129,8 @@ class MainActivity : SimpleActivity() {
 
         updateTextColors(binding.mainHolder)
         setupTabColors()
+        updateOnePlusDialpadSimButtons()
+        styleOnePlusDialpadSheet()
 
         getAllFragments().forEach {
             it?.setupColors(getProperTextColor(), getProperPrimaryColor(), getProperPrimaryColor())
@@ -181,11 +190,20 @@ class MainActivity : SimpleActivity() {
     }
 
     override fun onBackPressedCompat(): Boolean {
-        return if (binding.mainMenu.isSearchOpen) {
-            binding.mainMenu.closeSearch()
-            true
-        } else {
-            false
+        return when {
+            binding.mainMenu.isSearchOpen -> {
+                binding.mainMenu.closeSearch()
+                true
+            }
+            dialpadBuffer.isNotEmpty() -> {
+                clearOnePlusDialpadInput()
+                true
+            }
+            binding.oneplusDialpadSheet.isVisible() -> {
+                setDialpadSheetVisible(false)
+                true
+            }
+            else -> false
         }
     }
 
@@ -325,7 +343,11 @@ class MainActivity : SimpleActivity() {
             updateBottomTabItemColors(inactiveView, false, getDeselectedTabDrawableIds()[index])
         }
 
-        val bottomBarColor = getBottomNavigationBackgroundColor()
+        val bottomBarColor = if (binding.oneplusDialpadSheet.isVisible()) {
+            getColor(R.color.op_dialpad_sheet)
+        } else {
+            getBottomNavigationBackgroundColor()
+        }
         binding.mainTabsHolder.setBackgroundColor(bottomBarColor)
     }
 
@@ -382,6 +404,8 @@ class MainActivity : SimpleActivity() {
                     it?.finishActMode()
                 }
                 refreshMenuItems()
+                val onRecents = getCurrentFragment() == getRecentsFragment()
+                setDialpadSheetVisible(onRecents && isDialpadSheetVisible, updatePreference = false)
             }
         })
 
@@ -401,7 +425,11 @@ class MainActivity : SimpleActivity() {
         }
 
         binding.mainDialpadButton.setOnClickListener {
-            launchDialpad()
+            val recentsIndex = tabsList.filter { it and config.showTabs != 0 }.indexOf(TAB_CALL_HISTORY)
+            if (recentsIndex >= 0 && binding.viewPager.currentItem != recentsIndex) {
+                binding.viewPager.currentItem = recentsIndex
+            }
+            setDialpadSheetVisible(true)
         }
 
         binding.viewPager.onGlobalLayout {
@@ -633,6 +661,159 @@ class MainActivity : SimpleActivity() {
             } catch (ignored: Exception) {
             }
         }
+    }
+
+    private fun setupOnePlusDialpadSheet() {
+        binding.opDialpadKeys.apply {
+            val keyPairs = listOf(
+                dialpad1Holder to '1',
+                dialpad2Holder to '2',
+                dialpad3Holder to '3',
+                dialpad4Holder to '4',
+                dialpad5Holder to '5',
+                dialpad6Holder to '6',
+                dialpad7Holder to '7',
+                dialpad8Holder to '8',
+                dialpad9Holder to '9',
+                dialpad0Holder to '0',
+                dialpadAsteriskHolder to '*',
+                dialpadHashtagHolder to '#'
+            )
+            keyPairs.forEach { (view, char) ->
+                view.setOnClickListener {
+                    if (config.dialpadVibration) {
+                        view.performHapticFeedback()
+                    }
+                    appendOnePlusDialpadChar(char)
+                }
+            }
+            dialpad0Holder.setOnLongClickListener {
+                if (config.dialpadVibration) {
+                    it.performHapticFeedback()
+                }
+                appendOnePlusDialpadChar('+')
+                true
+            }
+        }
+
+        binding.opDialpadHandle.setOnClickListener {
+            setDialpadSheetVisible(false)
+        }
+
+        binding.opDialpadHide.setOnClickListener {
+            setDialpadSheetVisible(false)
+        }
+
+        binding.opDialpadBackspace.setOnClickListener {
+            if (dialpadBuffer.isNotEmpty()) {
+                if (config.dialpadVibration) {
+                    it.performHapticFeedback()
+                }
+                dialpadBuffer.deleteCharAt(dialpadBuffer.length - 1)
+                updateOnePlusDialpadInput()
+            }
+        }
+
+        binding.opDialpadBackspace.setOnLongClickListener {
+            clearOnePlusDialpadInput()
+            true
+        }
+
+        binding.opCallSim1.setOnClickListener {
+            placeOnePlusDialpadCall(useMainSim = true)
+        }
+
+        binding.opCallSim2.setOnClickListener {
+            placeOnePlusDialpadCall(useMainSim = false)
+        }
+
+        updateOnePlusDialpadSimButtons()
+        styleOnePlusDialpadSheet()
+        setDialpadSheetVisible(true)
+    }
+
+    private fun styleOnePlusDialpadSheet() {
+        binding.apply {
+            opDialpadHide.applyColorFilter(Color.WHITE)
+            opDialpadBackspace.applyColorFilter(Color.WHITE)
+            opCallSim1Icon.applyColorFilter(Color.WHITE)
+            opCallSim2Icon.applyColorFilter(Color.WHITE)
+            opDialpadInput.setTextColor(Color.WHITE)
+            opDialpadKeys.apply {
+                arrayOf(
+                    dialpad0, dialpad1, dialpad2, dialpad3, dialpad4,
+                    dialpad5, dialpad6, dialpad7, dialpad8, dialpad9,
+                    dialpadAsterisk, dialpadHashtag
+                ).forEach { it.setTextColor(Color.WHITE) }
+                val subColor = getColor(R.color.op_text_secondary)
+                arrayOf(
+                    dialpad2Letters, dialpad3Letters, dialpad4Letters, dialpad5Letters,
+                    dialpad6Letters, dialpad7Letters, dialpad8Letters, dialpad9Letters,
+                    dialpadPlusLetters
+                ).forEach { it.setTextColor(subColor) }
+            }
+        }
+    }
+
+    private fun updateOnePlusDialpadSimButtons() {
+        val multiSim = areMultipleSIMsAvailable()
+        binding.opCallSim2.beVisibleIf(multiSim)
+        binding.opCallSim1Label.text = getString(if (multiSim) R.string.sim_1 else R.string.call_label)
+    }
+
+    private fun appendOnePlusDialpadChar(char: Char) {
+        dialpadBuffer.append(char)
+        updateOnePlusDialpadInput()
+    }
+
+    private fun clearOnePlusDialpadInput() {
+        if (dialpadBuffer.isNotEmpty()) {
+            dialpadBuffer.clear()
+            updateOnePlusDialpadInput()
+        }
+    }
+
+    private fun updateOnePlusDialpadInput() {
+        val text = dialpadBuffer.toString()
+        binding.opDialpadInput.text = text
+        binding.opDialpadInput.beVisibleIf(text.isNotEmpty())
+        if (text.isEmpty()) {
+            getRecentsFragment()?.onSearchClosed()
+        } else {
+            getRecentsFragment()?.onSearchQueryChanged(text)
+        }
+    }
+
+    private fun placeOnePlusDialpadCall(useMainSim: Boolean) {
+        val number = dialpadBuffer.toString().trim()
+        if (number.isEmpty()) {
+            val lastNumber = getRecentsFragment()?.getLastCalledNumber().orEmpty()
+            if (lastNumber.isNotEmpty()) {
+                dialpadBuffer.append(lastNumber)
+                updateOnePlusDialpadInput()
+            }
+            return
+        }
+
+        if (areMultipleSIMsAvailable()) {
+            callContactWithSim(number, useMainSim)
+        } else {
+            startCallWithConfirmationCheck(number, number)
+        }
+    }
+
+    private fun setDialpadSheetVisible(visible: Boolean, updatePreference: Boolean = true) {
+        if (updatePreference) {
+            isDialpadSheetVisible = visible
+        }
+        binding.oneplusDialpadSheet.beVisibleIf(visible)
+        binding.mainDialpadButton.beVisibleIf(!visible)
+        val bottomBarColor = if (visible) {
+            getColor(R.color.op_dialpad_sheet)
+        } else {
+            getBottomNavigationBackgroundColor()
+        }
+        binding.mainTabsHolder.setBackgroundColor(bottomBarColor)
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)

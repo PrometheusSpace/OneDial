@@ -1,6 +1,7 @@
 package org.fossify.phone.helpers
 
 import android.content.Context
+import android.graphics.Color
 import android.net.Uri
 import android.telecom.PhoneAccountHandle
 import android.telephony.PhoneNumberUtils
@@ -9,6 +10,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import org.fossify.commons.helpers.BaseConfig
 import org.fossify.commons.helpers.TAB_CALL_HISTORY
+import org.fossify.commons.helpers.TAB_CONTACTS
 import org.fossify.phone.extensions.getPhoneAccountHandleModel
 import org.fossify.phone.extensions.putPhoneAccountHandle
 import org.fossify.phone.models.SpeedDial
@@ -143,7 +145,12 @@ class Config(context: Context) : BaseConfig(context) {
 
     fun applyOnePlusDefaultsIfNeeded() {
         if (!onePlusDefaultsApplied) {
+            showTabs = TAB_CONTACTS or TAB_CALL_HISTORY
             defaultTab = TAB_CALL_HISTORY
+            backgroundColor = Color.BLACK
+            textColor = Color.WHITE
+            primaryColor = Color.parseColor("#4EB857")
+            accentColor = Color.parseColor("#4EB857")
             onePlusDefaultsApplied = true
         }
     }

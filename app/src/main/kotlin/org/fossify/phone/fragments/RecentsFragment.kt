@@ -1,7 +1,9 @@
 package org.fossify.phone.fragments
 
 import android.content.Context
+import android.provider.CallLog
 import android.util.AttributeSet
+import androidx.core.content.ContextCompat
 import org.fossify.commons.extensions.baseConfig
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beGoneIf
@@ -40,6 +42,7 @@ class RecentsFragment(
     private var recentsAdapter: RecentCallsAdapter? = null
 
     private var searchQuery: String? = null
+    private var showMissedOnly: Boolean = false
     private var recentsHelper = RecentsHelper(context)
 
     override fun onFinishInflate() {
@@ -62,11 +65,69 @@ class RecentsFragment(
                 requestCallLogPermission()
             }
         }
+
+        binding.recentsFilterAll.setOnClickListener {
+            if (showMissedOnly) {
+                showMissedOnly = false
+                updateFilterPillUI()
+                applyCurrentFilters()
+            }
+        }
+
+        binding.recentsFilterMissed.setOnClickListener {
+            if (!showMissedOnly) {
+                showMissedOnly = true
+                updateFilterPillUI()
+                applyCurrentFilters()
+            }
+        }
+        updateFilterPillUI()
+    }
+
+    private fun updateFilterPillUI() {
+        val activeColor = ContextCompat.getColor(context, android.R.color.white)
+        val inactiveColor = ContextCompat.getColor(context, R.color.op_text_secondary)
+        if (showMissedOnly) {
+            binding.recentsFilterAll.background = null
+            binding.recentsFilterAll.setTextColor(inactiveColor)
+            binding.recentsFilterMissed.setBackgroundResource(R.drawable.bg_oneplus_segment_active)
+            binding.recentsFilterMissed.setTextColor(activeColor)
+        } else {
+            binding.recentsFilterAll.setBackgroundResource(R.drawable.bg_oneplus_segment_active)
+            binding.recentsFilterAll.setTextColor(activeColor)
+            binding.recentsFilterMissed.background = null
+            binding.recentsFilterMissed.setTextColor(inactiveColor)
+        }
+    }
+
+    private fun getBaseFilteredCalls(): List<CallLogItem> {
+        return if (showMissedOnly) {
+            allRecentCalls.filter { item ->
+                item is RecentCall && item.type == CallLog.Calls.MISSED_TYPE
+            }
+        } else {
+            allRecentCalls
+        }
+    }
+
+    private fun applyCurrentFilters() {
+        if (searchQuery.isNullOrEmpty()) {
+            val filtered = getBaseFilteredCalls()
+            showOrHidePlaceholder(filtered.isEmpty())
+            recentsAdapter?.updateItems(filtered)
+        } else {
+            updateSearchResult()
+        }
+    }
+
+    fun getLastCalledNumber(): String {
+        return allRecentCalls.filterIsInstance<RecentCall>().firstOrNull()?.phoneNumber.orEmpty()
     }
 
     override fun setupColors(textColor: Int, primaryColor: Int, properPrimaryColor: Int) {
         binding.recentsPlaceholder.setTextColor(textColor)
         binding.recentsPlaceholder2.setTextColor(properPrimaryColor)
+        binding.recentsHeaderTitle.setTextColor(textColor)
 
         recentsAdapter?.apply {
             updateTextColor(textColor)
@@ -88,8 +149,7 @@ class RecentsFragment(
 
     override fun onSearchClosed() {
         searchQuery = null
-        showOrHidePlaceholder(allRecentCalls.isEmpty())
-        recentsAdapter?.updateItems(allRecentCalls)
+        applyCurrentFilters()
     }
 
     override fun onSearchQueryChanged(text: String) {
@@ -104,7 +164,8 @@ class RecentsFragment(
             val recentCalls = allRecentCalls
                 .filterIsInstance<RecentCall>()
                 .filter {
-                    it.name.contains(fixedText, true) || it.doesContainPhoneNumber(fixedText)
+                    (!showMissedOnly || it.type == CallLog.Calls.MISSED_TYPE) &&
+                        (it.name.contains(fixedText, true) || it.doesContainPhoneNumber(fixedText))
                 }
                 .sortedWith(
                     compareByDescending<RecentCall> { it.dayCode }
@@ -190,7 +251,8 @@ class RecentsFragment(
         getRecentCalls(loadAll) {
             allRecentCalls = it
             if (searchQuery.isNullOrEmpty()) {
-                activity?.runOnUiThread { gotRecents(it) }
+                val filtered = getBaseFilteredCalls()
+                activity?.runOnUiThread { gotRecents(filtered) }
             } else {
                 updateSearchResult()
             }

@@ -74,6 +74,11 @@
     <string name="recording_failed">Unable to start call recording on this device</string>
     <string name="recording_in_progress">REC %s</string>
     <string name="call_recording_permission_needed">Microphone permission is required to record calls</string>
+    <string name="tab_all">All</string>
+    <string name="tab_missed">Missed</string>
+    <string name="sim_1">SIM1</string>
+    <string name="sim_2">SIM2</string>
+    <string name="call_label">Call</string>
 
     <!-- Speed dial -->
     <string name="speed_dial">Speed dial</string>

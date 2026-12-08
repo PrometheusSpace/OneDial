@@ -3,13 +3,20 @@
     <color name="ripple_foreground">#33FFFFFF</color>
     <color name="oneplus_red">#EB0028</color>
     <color name="oneplus_red_dark">#C80022</color>
-    <color name="oneplus_green">#00C853</color>
+    <color name="oneplus_green">#4EB857</color>
     <color name="oneplus_amoled_bg">#000000</color>
     <color name="oneplus_surface_dark">#161616</color>
-    <color name="color_primary">@color/oneplus_red</color>
-    <color name="color_primary_dark">@color/oneplus_red_dark</color>
-    <color name="color_accent">@color/oneplus_red</color>
-    <color name="color_missed_call">@color/oneplus_red</color>
-    <color name="color_outgoing_call">@color/oneplus_green</color>
+    <color name="op_amoled_black">#000000</color>
+    <color name="op_dialpad_sheet">#242424</color>
+    <color name="op_call_green">#4EB857</color>
+    <color name="op_missed_coral">#F25C54</color>
+    <color name="op_text_secondary">#9E9E9E</color>
+    <color name="op_segment_track">#1C1C1E</color>
+    <color name="op_segment_active">#48484A</color>
+    <color name="color_primary">@color/op_call_green</color>
+    <color name="color_primary_dark">@color/op_amoled_black</color>
+    <color name="color_accent">@color/op_call_green</color>
+    <color name="color_missed_call">@color/op_missed_coral</color>
+    <color name="color_outgoing_call">@color/op_call_green</color>
     <color name="color_incoming_call">@color/md_blue_600</color>
 </resources>

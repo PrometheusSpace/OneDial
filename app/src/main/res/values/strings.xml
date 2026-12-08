@@ -82,6 +82,7 @@
     <string name="sim_1">SIM1</string>
     <string name="sim_2">SIM2</string>
     <string name="call_label">Call</string>
+    <string name="add_number">+ Add Number</string>
 
     <!-- Speed dial -->
     <string name="speed_dial">Speed dial</string>

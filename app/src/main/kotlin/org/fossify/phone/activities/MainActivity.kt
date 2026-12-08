@@ -42,6 +42,7 @@ import org.fossify.phone.extensions.clearMissedCalls
 import org.fossify.phone.extensions.config
 import org.fossify.phone.extensions.handleFullScreenNotificationsPermission
 import org.fossify.phone.extensions.launchCreateNewContactIntent
+import org.fossify.phone.extensions.startAddContactIntent
 import org.fossify.phone.extensions.startCallWithConfirmationCheck
 import org.fossify.phone.fragments.ContactsFragment
 import org.fossify.phone.fragments.FavoritesFragment
@@ -706,6 +707,9 @@ class MainActivity : SimpleActivity() {
                     if (config.dialpadVibration) {
                         view.performHapticFeedback()
                     }
+                    view.animate().scaleX(0.92f).scaleY(0.92f).setDuration(60L).withEndAction {
+                        view.animate().scaleX(1f).scaleY(1f).setDuration(90L).start()
+                    }.start()
                     appendOnePlusDialpadChar(char)
                 }
             }
@@ -747,6 +751,13 @@ class MainActivity : SimpleActivity() {
 
         binding.opCallSim2.setOnClickListener {
             placeOnePlusDialpadCall(useMainSim = false)
+        }
+
+        binding.opAddContactBtn.setOnClickListener {
+            val num = dialpadBuffer.toString().trim()
+            if (num.isNotEmpty()) {
+                startAddContactIntent(num)
+            }
         }
 
         updateOnePlusDialpadSimButtons()
@@ -799,6 +810,7 @@ class MainActivity : SimpleActivity() {
         val text = dialpadBuffer.toString()
         binding.opDialpadInput.text = text
         binding.opDialpadInput.beVisibleIf(text.isNotEmpty())
+        binding.opAddContactBtn.beVisibleIf(text.length >= 3)
         if (text.isEmpty()) {
             getRecentsFragment()?.onSearchClosed()
         } else {

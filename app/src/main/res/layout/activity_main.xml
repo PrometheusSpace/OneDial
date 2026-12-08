@@ -52,14 +52,29 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="start"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="sans-serif-light"
                 android:gravity="center"
                 android:paddingHorizontal="24dp"
                 android:paddingTop="2dp"
-                android:paddingBottom="6dp"
+                android:paddingBottom="2dp"
                 android:singleLine="true"
                 android:textColor="@android:color/white"
-                android:textSize="28sp"
+                android:textSize="30sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/op_add_contact_btn"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/bg_ios_action_pill"
+                android:fontFamily="sans-serif-medium"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="5dp"
+                android:text="@string/add_number"
+                android:textColor="@color/oneplus_red"
+                android:textSize="13sp"
                 android:visibility="gone" />
 
             <include

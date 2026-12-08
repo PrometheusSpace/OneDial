@@ -886,7 +886,7 @@ class CallActivity : SimpleActivity() {
 
     private fun getActiveButtonColor() = getProperPrimaryColor()
 
-    private fun getInactiveButtonColor() = getProperTextColor().adjustAlpha(0.10f)
+    private fun getInactiveButtonColor() = getProperTextColor().adjustAlpha(0.18f)
 
     private fun toggleButtonColor(view: ImageView, enabled: Boolean) {
         if (enabled) {

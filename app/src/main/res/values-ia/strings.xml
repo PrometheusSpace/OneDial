@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="default_phone_app_prompt">Facer que iste application sia le application predefinite de telephono</string>
     <string name="clear_history_confirmation">Es tu secur que tu vole deler toto del chronologia de appellos?</string>
@@ -7,7 +7,6 @@
     <string name="ongoing_call">Appello in curso</string>
     <string name="resume_call">Resumer le appello</string>
     <string name="select_sim">Selige un carta SIM pro iste appello</string>
-    <string name="app_launcher_name">Telephono</string>
     <string name="no_previous_calls">Necun appellos previe ha essite trovate</string>
     <string name="could_not_access_the_call_history">Non poteva acceder al chronologia de appellos</string>
     <string name="request_access">Requestar accesso</string>
@@ -21,8 +20,8 @@
     <string name="decline">Declinar</string>
     <string name="decline_call">Declinar le appello</string>
     <string name="unknown_caller">Numero incognite</string>
-    <string name="is_calling">es appellante…</string>
-    <string name="dialing">Telephonante…</string>
+    <string name="is_calling">es appellanteâ€¦</string>
+    <string name="dialing">Telephonanteâ€¦</string>
     <string name="call_ended">Appello finite</string>
     <string name="always_use_this_sim">Sempre usar iste carta SIM pro iste numero</string>
     <string name="unset_default_sim">Disactivar le SIM predeterminate</string>

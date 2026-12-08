@@ -1,22 +1,21 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">تیلیفووݩ</string>
-    <string name="default_phone_app_prompt">ای برنومه ن و عونوان پؽش فرز سامووݩ کۊنین</string>
-    <string name="allow_displaying_over_other_apps">سی خۊو کار کردن برنومه بؽلین ری برنومه یل دی نشووݩ داڌه بۊ</string>
-    <string name="could_not_access_contacts">دسرسی و هومدنگووݩ ایسا مومکن نؽ</string>
-    <string name="could_not_access_the_call_history">دسرسی و ویرگار زنگ زیڌن ایسا مومکن نؽ</string>
-    <string name="request_access">درخاست دسرسی</string>
-    <string name="clear_history_confirmation">الن اخۊین پوی ویرگار زنگ زیڌنا تووݩ پاک بۊ؟</string>
-    <string name="no_previous_calls">هیچ زنگ زیڌنی ز نیاتر نجۊرست</string>
-    <string name="remove_confirmation">الن اخۊین موورد پسند بیڌه ن ز ویرگار زنگ زیڌنا پاک کۊنین؟</string>
-    <string name="show_grouped_calls">نشووݩ داڌن زنگا بونکۊ وابیڌه</string>
-    <string name="clear_call_history">پاک کردن ویرگار زنگ زیڌنا</string>
-    <string name="show_call_details">نشووݩ داڌن جۊزعیات زنگ زیڌنا</string>
-    <string name="dialpad">شوماره گر</string>
-    <string name="asterisk">آستاره</string>
-    <string name="call_number">زنگ زیڌن و شوماره</string>
-    <string name="dialpad_beeps">فعال کردن دونگ مجال لمس دویمه یل شوماره گر</string>
-    <string name="dialpad_vibrations">فعال کردن دک زیڌن مجال لمس دویمه یل شوماره گر</string>
-    <string name="dialer">تیلیفووݩ‎</string>
-    <string name="hashtag">مربع</string>
+    <string name="default_phone_app_prompt">Ø§ÛŒ Ø¨Ø±Ù†ÙˆÙ…Ù‡ Ù† Ùˆ Ø¹ÙˆÙ†ÙˆØ§Ù† Ù¾Ø½Ø´ ÙØ±Ø² Ø³Ø§Ù…ÙˆÙˆÝ© Ú©ÛŠÙ†ÛŒÙ†</string>
+    <string name="allow_displaying_over_other_apps">Ø³ÛŒ Ø®ÛŠÙˆ Ú©Ø§Ø± Ú©Ø±Ø¯Ù† Ø¨Ø±Ù†ÙˆÙ…Ù‡ Ø¨Ø½Ù„ÛŒÙ† Ø±ÛŒ Ø¨Ø±Ù†ÙˆÙ…Ù‡ ÛŒÙ„ Ø¯ÛŒ Ù†Ø´ÙˆÙˆÝ© Ø¯Ø§ÚŒÙ‡ Ø¨ÛŠ</string>
+    <string name="could_not_access_contacts">Ø¯Ø³Ø±Ø³ÛŒ Ùˆ Ù‡ÙˆÙ…Ø¯Ù†Ú¯ÙˆÙˆÝ© Ø§ÛŒØ³Ø§ Ù…ÙˆÙ…Ú©Ù† Ù†Ø½</string>
+    <string name="could_not_access_the_call_history">Ø¯Ø³Ø±Ø³ÛŒ Ùˆ ÙˆÛŒØ±Ú¯Ø§Ø± Ø²Ù†Ú¯ Ø²ÛŒÚŒÙ† Ø§ÛŒØ³Ø§ Ù…ÙˆÙ…Ú©Ù† Ù†Ø½</string>
+    <string name="request_access">Ø¯Ø±Ø®Ø§Ø³Øª Ø¯Ø³Ø±Ø³ÛŒ</string>
+    <string name="clear_history_confirmation">Ø§Ù„Ù† Ø§Ø®ÛŠÛŒÙ† Ù¾ÙˆÛŒ ÙˆÛŒØ±Ú¯Ø§Ø± Ø²Ù†Ú¯ Ø²ÛŒÚŒÙ†Ø§ ØªÙˆÙˆÝ© Ù¾Ø§Ú© Ø¨ÛŠØŸ</string>
+    <string name="no_previous_calls">Ù‡ÛŒÚ† Ø²Ù†Ú¯ Ø²ÛŒÚŒÙ†ÛŒ Ø² Ù†ÛŒØ§ØªØ± Ù†Ø¬ÛŠØ±Ø³Øª</string>
+    <string name="remove_confirmation">Ø§Ù„Ù† Ø§Ø®ÛŠÛŒÙ† Ù…ÙˆÙˆØ±Ø¯ Ù¾Ø³Ù†Ø¯ Ø¨ÛŒÚŒÙ‡ Ù† Ø² ÙˆÛŒØ±Ú¯Ø§Ø± Ø²Ù†Ú¯ Ø²ÛŒÚŒÙ†Ø§ Ù¾Ø§Ú© Ú©ÛŠÙ†ÛŒÙ†ØŸ</string>
+    <string name="show_grouped_calls">Ù†Ø´ÙˆÙˆÝ© Ø¯Ø§ÚŒÙ† Ø²Ù†Ú¯Ø§ Ø¨ÙˆÙ†Ú©ÛŠ ÙˆØ§Ø¨ÛŒÚŒÙ‡</string>
+    <string name="clear_call_history">Ù¾Ø§Ú© Ú©Ø±Ø¯Ù† ÙˆÛŒØ±Ú¯Ø§Ø± Ø²Ù†Ú¯ Ø²ÛŒÚŒÙ†Ø§</string>
+    <string name="show_call_details">Ù†Ø´ÙˆÙˆÝ© Ø¯Ø§ÚŒÙ† Ø¬ÛŠØ²Ø¹ÛŒØ§Øª Ø²Ù†Ú¯ Ø²ÛŒÚŒÙ†Ø§</string>
+    <string name="dialpad">Ø´ÙˆÙ…Ø§Ø±Ù‡ Ú¯Ø±</string>
+    <string name="asterisk">Ø¢Ø³ØªØ§Ø±Ù‡</string>
+    <string name="call_number">Ø²Ù†Ú¯ Ø²ÛŒÚŒÙ† Ùˆ Ø´ÙˆÙ…Ø§Ø±Ù‡</string>
+    <string name="dialpad_beeps">ÙØ¹Ø§Ù„ Ú©Ø±Ø¯Ù† Ø¯ÙˆÙ†Ú¯ Ù…Ø¬Ø§Ù„ Ù„Ù…Ø³ Ø¯ÙˆÛŒÙ…Ù‡ ÛŒÙ„ Ø´ÙˆÙ…Ø§Ø±Ù‡ Ú¯Ø±</string>
+    <string name="dialpad_vibrations">ÙØ¹Ø§Ù„ Ú©Ø±Ø¯Ù† Ø¯Ú© Ø²ÛŒÚŒÙ† Ù…Ø¬Ø§Ù„ Ù„Ù…Ø³ Ø¯ÙˆÛŒÙ…Ù‡ ÛŒÙ„ Ø´ÙˆÙ…Ø§Ø±Ù‡ Ú¯Ø±</string>
+    <string name="dialer">ØªÛŒÙ„ÛŒÙÙˆÙˆÝ©â€Ž</string>
+    <string name="hashtag">Ù…Ø±Ø¨Ø¹</string>
 </resources>

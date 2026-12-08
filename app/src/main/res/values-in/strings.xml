@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="default_phone_app_prompt">Mohon jadikan aplikasi ini sebagai aplikasi Telepon bawaan</string>
     <string name="allow_displaying_over_other_apps">Mohon izinkan tampilkan di atas aplikasi lain demi kelancaran aplikasi ini</string>
@@ -22,8 +22,8 @@
     <string name="decline">Menolak</string>
     <string name="decline_call">Tolak panggilan</string>
     <string name="unknown_caller">Penelpon tak dikenal</string>
-    <string name="is_calling">Sedang memanggil…</string>
-    <string name="dialing">Memanggil…</string>
+    <string name="is_calling">Sedang memanggilâ€¦</string>
+    <string name="dialing">Memanggilâ€¦</string>
     <string name="call_ended">Panggilan Berakhir</string>
     <string name="call_ending">Panggilan Diakhiri</string>
     <string name="ongoing_call">Panggilan Sedang Berlangsung</string>
@@ -68,9 +68,8 @@
     <string name="dialer">Pemanggil</string>
     <string name="export_call_history">Ekspor riwayat panggilan</string>
     <string name="import_call_history">Impor riwayat panggilan</string>
-    <string name="app_launcher_name">Telepon</string>
     <string name="faq_3_text">Fossify Phone hanya menampilkan kontak yang memiliki nomor telepon terkait. Kontak tanpa nomor telepon tidak akan ditampilkan di aplikasi.</string>
-    <string name="call_is_being_connected">Panggilan Anda sedang dihubungkan…</string>
+    <string name="call_is_being_connected">Panggilan Anda sedang dihubungkanâ€¦</string>
     <string name="faq_2_title">Mengapa panggilan darurat tidak berfungsi dengan baik?</string>
     <string name="faq_2_text">Karena pembatasan sistem, panggilan darurat hanya dapat dilakukan melalui aplikasi dialer atau telepon bawaan sistem Anda. Untuk memastikan panggilan darurat berfungsi dengan baik, Anda perlu mempertahankan aplikasi sistem terpasang dan aktif.</string>
     <string name="faq_3_title">Kenapa beberapa kontak saya hilang dari aplikasi?</string>

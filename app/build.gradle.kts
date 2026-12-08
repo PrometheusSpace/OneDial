@@ -16,10 +16,10 @@ if (keystorePropertiesFile.exists()) {
 }
 
 fun hasSigningVars(): Boolean {
-    return providers.environmentVariable("SIGNING_KEY_ALIAS").orNull != null
-            && providers.environmentVariable("SIGNING_KEY_PASSWORD").orNull != null
-            && providers.environmentVariable("SIGNING_STORE_FILE").orNull != null
-            && providers.environmentVariable("SIGNING_STORE_PASSWORD").orNull != null
+    return !providers.environmentVariable("SIGNING_KEY_ALIAS").orNull.isNullOrBlank()
+            && !providers.environmentVariable("SIGNING_KEY_PASSWORD").orNull.isNullOrBlank()
+            && !providers.environmentVariable("SIGNING_STORE_FILE").orNull.isNullOrBlank()
+            && !providers.environmentVariable("SIGNING_STORE_PASSWORD").orNull.isNullOrBlank()
 }
 
 base {

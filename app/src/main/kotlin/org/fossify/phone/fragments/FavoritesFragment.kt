@@ -16,6 +16,7 @@ import org.fossify.commons.extensions.hasPermission
 import org.fossify.commons.helpers.ContactsHelper
 import org.fossify.commons.helpers.Converters
 import org.fossify.commons.helpers.MyContactsContentProvider
+import org.fossify.commons.helpers.PERMISSION_READ_CALL_LOG
 import org.fossify.commons.helpers.PERMISSION_READ_CONTACTS
 import org.fossify.commons.helpers.SMT_PRIVATE
 import org.fossify.commons.helpers.VIEW_TYPE_GRID
@@ -31,7 +32,10 @@ import org.fossify.phone.extensions.config
 import org.fossify.phone.extensions.handleGenericContactClick
 import org.fossify.phone.extensions.setupWithContacts
 import org.fossify.phone.extensions.startContactDetailsIntent
+import org.fossify.phone.helpers.PinnedCallersHelper
+import org.fossify.phone.helpers.RecentsHelper
 import org.fossify.phone.interfaces.RefreshItemsListener
+import org.fossify.phone.models.RecentCall
 
 class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerFragment<MyViewPagerFragment.LettersInnerBinding>(context, attributeSet),
     RefreshItemsListener {
@@ -70,7 +74,7 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
 
     override fun refreshItems(invalidate: Boolean, callback: (() -> Unit)?) {
         ContactsHelper(context).getContacts(showOnlyContactsWithNumbers = true) { contacts ->
-            allContacts = contacts
+            val phoneContacts = ArrayList(contacts)
 
             if (SMT_PRIVATE !in context.baseConfig.ignoredContactSources) {
                 val privateCursor = context?.getMyContactsCursor(favoritesOnly = true, withPhoneNumbersOnly = true)
@@ -78,21 +82,78 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
                     it.copy(starred = 1)
                 }
                 if (privateContacts.isNotEmpty()) {
-                    allContacts.addAll(privateContacts)
-                    allContacts.sort()
+                    phoneContacts.addAll(privateContacts)
+                    phoneContacts.sort()
                 }
             }
-            val favorites = contacts.filter { it.starred == 1 } as ArrayList<Contact>
 
-            allContacts = if (activity!!.config.isCustomOrderSelected) {
-                sortByCustomOrder(favorites)
-            } else {
-                favorites
+            fun finalizeFavorites(recentCalls: List<RecentCall>) {
+                val result = ArrayList<Contact>()
+                val addedContactIds = HashSet<Int>()
+
+                fun addIfNew(contact: Contact) {
+                    if (addedContactIds.add(contact.contactId)) {
+                        result.add(contact)
+                    }
+                }
+
+                fun findByNumber(number: String): Contact? {
+                    if (number.isBlank()) return null
+                    return phoneContacts.firstOrNull { it.doesContainPhoneNumber(number) }
+                }
+
+                // 1. Pinned callers (highest priority for fast dialing)
+                PinnedCallersHelper.getAllPinned(context).forEach { pinned ->
+                    findByNumber(pinned.number)?.let(::addIfNew)
+                }
+
+                // 2. Starred favorites
+                val starred = phoneContacts.filter { it.starred == 1 }
+                val orderedStarred = if (activity?.config?.isCustomOrderSelected == true) {
+                    sortByCustomOrder(starred)
+                } else {
+                    starred
+                }
+                orderedStarred.forEach(::addIfNew)
+
+                // 3. Most Frequently Called contacts (from recent call history)
+                if (recentCalls.isNotEmpty()) {
+                    val freqMap = HashMap<Int, Pair<Contact, Int>>()
+                    val recentOrderContacts = ArrayList<Contact>()
+                    val seenRecentIds = HashSet<Int>()
+
+                    for (call in recentCalls) {
+                        val matched = findByNumber(call.phoneNumber) ?: continue
+                        val prev = freqMap[matched.contactId]
+                        freqMap[matched.contactId] = matched to ((prev?.second ?: 0) + 1)
+                        if (seenRecentIds.add(matched.contactId)) {
+                            recentOrderContacts.add(matched)
+                        }
+                    }
+
+                    // Top frequently called
+                    freqMap.values
+                        .sortedByDescending { it.second }
+                        .take(10)
+                        .forEach { (contact, _) -> addIfNew(contact) }
+
+                    // 4. Recently called (for instant redial)
+                    recentOrderContacts.take(10).forEach(::addIfNew)
+                }
+
+                allContacts = result
+                activity?.runOnUiThread {
+                    gotContacts(allContacts)
+                    callback?.invoke()
+                }
             }
 
-            activity?.runOnUiThread {
-                gotContacts(allContacts)
-                callback?.invoke()
+            if (context.hasPermission(PERMISSION_READ_CALL_LOG)) {
+                RecentsHelper(context).getRecentCalls(queryLimit = 200) { recentCalls ->
+                    finalizeFavorites(recentCalls)
+                }
+            } else {
+                finalizeFavorites(emptyList())
             }
         }
     }

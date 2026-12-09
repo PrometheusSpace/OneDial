@@ -54,6 +54,7 @@ class RecentsFragment(
         private const val FILTER_SIM1 = 4
         private const val FILTER_SIM2 = 5
         private const val FILTER_TAGGED = 6
+        private const val FILTER_TOGGLE_CLUBBING = 99
     }
 
     private lateinit var binding: FragmentRecentsBinding
@@ -172,6 +173,9 @@ class RecentsFragment(
 
     fun showCallLogFilterDialog() {
         val act = activity ?: return
+        val clubbingLabel = act.getString(
+            if (act.config.groupSubsequentCalls) R.string.toggle_clubbing_off else R.string.toggle_clubbing_on
+        )
         val items = arrayListOf(
             RadioItem(FILTER_ALL, act.getString(R.string.filter_all_calls)),
             RadioItem(FILTER_MISSED, act.getString(R.string.filter_missed_calls)),
@@ -179,12 +183,19 @@ class RecentsFragment(
             RadioItem(FILTER_OUTGOING, act.getString(R.string.filter_outgoing_calls)),
             RadioItem(FILTER_SIM1, act.getString(R.string.filter_sim1_calls)),
             RadioItem(FILTER_SIM2, act.getString(R.string.filter_sim2_calls)),
-            RadioItem(FILTER_TAGGED, act.getString(R.string.filter_tagged_calls))
+            RadioItem(FILTER_TAGGED, act.getString(R.string.filter_tagged_calls)),
+            RadioItem(FILTER_TOGGLE_CLUBBING, clubbingLabel)
         )
         RadioGroupDialog(act, items, activeFilterMode, R.string.filter_call_log) { selected ->
-            activeFilterMode = selected as Int
-            updateFilterPillUI()
-            applyCurrentFilters()
+            val picked = selected as Int
+            if (picked == FILTER_TOGGLE_CLUBBING) {
+                act.config.groupSubsequentCalls = !act.config.groupSubsequentCalls
+                refreshItems(invalidate = true)
+            } else {
+                activeFilterMode = picked
+                updateFilterPillUI()
+                applyCurrentFilters()
+            }
         }
     }
 
@@ -279,8 +290,10 @@ class RecentsFragment(
             val lowerQuery = fixedText.lowercase()
             val digitsOnly = fixedText.filter { it.isDigit() }
 
+            // Flatten grouped calls during search so every individual call is easy to find unclubbed
             val recentCalls = allRecentCalls
                 .filterIsInstance<RecentCall>()
+                .flatMap { call -> call.groupedCalls?.map { it.copy(groupedCalls = null) } ?: listOf(call) }
                 .filter { call ->
                     if (!matchesActiveFilter(call)) {
                         return@filter false

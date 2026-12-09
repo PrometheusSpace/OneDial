@@ -118,6 +118,12 @@
     <string name="filter_sim1_calls">SIM 1 calls</string>
     <string name="filter_sim2_calls">SIM 2 calls</string>
     <string name="filter_tagged_calls">Tagged callers</string>
+    <string name="toggle_clubbing_on">Club consecutive calls: ON</string>
+    <string name="toggle_clubbing_off">Club consecutive calls: OFF (unclubbed)</string>
+    <string name="pin_to_favorites">Pin to Favorites</string>
+    <string name="unpin_from_favorites">Unpin from Favorites</string>
+    <string name="pinned_toast">Pinned %s to Favorites</string>
+    <string name="unpinned_toast">Unpinned %s from Favorites</string>
     <string name="sms_label">SMS</string>
     <string name="play_label">Play</string>
     <string name="stop_label">Stop</string>

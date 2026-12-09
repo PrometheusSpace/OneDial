@@ -71,6 +71,7 @@ import org.fossify.phone.extensions.startCallWithConfirmationCheck
 import org.fossify.phone.extensions.startContactDetailsIntent
 import org.fossify.phone.helpers.CallRecordingsHelper
 import org.fossify.phone.helpers.CallerTagHelper
+import org.fossify.phone.helpers.PinnedCallersHelper
 import org.fossify.phone.helpers.RecentsHelper
 import org.fossify.phone.helpers.TimedCallRulesHelper
 import org.fossify.phone.helpers.TimedRuleMode
@@ -387,6 +388,16 @@ class RecentCallsAdapter(
                 findItem(R.id.cab_add_number).isVisible = !call.isUnknownNumber
                 findItem(R.id.cab_copy_number).isVisible = !call.isUnknownNumber
                 findItem(R.id.cab_show_call_details).isVisible = !call.isUnknownNumber
+                findItem(R.id.cab_pin_favorite)?.apply {
+                    isVisible = !call.isUnknownNumber
+                    title = activity.getString(
+                        if (PinnedCallersHelper.isPinned(activity, call.phoneNumber)) {
+                            R.string.unpin_from_favorites
+                        } else {
+                            R.string.pin_to_favorites
+                        }
+                    )
+                }
                 findItem(R.id.cab_play_recording).apply {
                     isVisible = !call.isUnknownNumber
                     title = if (CallRecordingsHelper.playingUri != null) {
@@ -460,6 +471,12 @@ class RecentCallsAdapter(
                         executeItemMenuOperation(callId) {
                             showCallDetails()
                         }
+                    }
+
+                    R.id.cab_pin_favorite -> {
+                        val nowPinned = PinnedCallersHelper.togglePin(activity, call.phoneNumber, call.name)
+                        activity.toast(if (nowPinned) R.string.pinned_toast else R.string.unpinned_toast)
+                        (activity as? MainActivity)?.refreshFragments()
                     }
 
                     R.id.cab_play_recording -> {
@@ -621,19 +638,18 @@ class RecentCallsAdapter(
                     itemRecentsSimLabel.text = "SIM${call.simID}"
                 }
 
-                // Compact inline symbol only (keeps OnePlus slim tile height); full details live in expanded menu
+                // Tiny circled indicator (i = ignored, b = blocked, t = tagged) beside the call direction arrow
                 val activeTag = CallerTagHelper.getActiveTag(activity, call.phoneNumber)
                 val activeRule = TimedCallRulesHelper.getActiveRule(activity, call.phoneNumber)
-                val compactSymbols = buildString {
-                    if (activeTag != null) append("🏷")
-                    if (activeRule != null) {
-                        if (isNotEmpty()) append(" ")
-                        append(if (activeRule.mode == TimedRuleMode.IGNORE) "🔇" else "🚫")
-                    }
+                val statusGlyph = when {
+                    activeRule?.mode == TimedRuleMode.BLOCK -> "b"
+                    activeRule?.mode == TimedRuleMode.IGNORE -> "i"
+                    activeTag != null -> "t"
+                    else -> ""
                 }
-                itemRecentsTagBadge.beVisibleIf(compactSymbols.isNotEmpty())
-                if (compactSymbols.isNotEmpty()) {
-                    itemRecentsTagBadge.text = compactSymbols
+                itemRecentsTagBadge.beVisibleIf(statusGlyph.isNotEmpty())
+                if (statusGlyph.isNotEmpty()) {
+                    itemRecentsTagBadge.text = statusGlyph
                 }
 
                 // Samsung-style inline expandable panel

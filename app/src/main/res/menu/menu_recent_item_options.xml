@@ -35,6 +35,9 @@
         android:id="@+id/cab_play_recording"
         android:title="@string/play_call_recording" />
     <item
+        android:id="@+id/cab_pin_favorite"
+        android:title="@string/pin_to_favorites" />
+    <item
         android:id="@+id/cab_remove_default_sim"
         android:title="@string/unset_default_sim" />
     <item

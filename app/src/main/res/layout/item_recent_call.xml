@@ -71,20 +71,21 @@
 
     <TextView
         android:id="@+id/item_recents_sim_label"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="15dp"
+        android:layout_height="17dp"
         android:layout_marginStart="@dimen/small_margin"
-        android:background="@drawable/bg_ios_action_pill"
+        android:background="@drawable/bg_sim_card_badge"
         android:fontFamily="sans-serif-medium"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="1dp"
-        android:textColor="@android:color/white"
-        android:textSize="10sp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:paddingTop="1dp"
+        android:textColor="#CCFFFFFF"
+        android:textSize="9sp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@+id/item_recents_date_time"
         app:layout_constraintStart_toEndOf="@+id/item_recents_image"
         app:layout_constraintTop_toTopOf="@+id/item_recents_date_time"
-        tools:text="SIM1"
+        tools:text="1"
         tools:visibility="visible" />
 
     <ImageView
@@ -194,16 +195,21 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="12dp"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_ios_action_pill"
+        android:layout_marginTop="8dp"
+        android:background="@android:color/transparent"
         android:orientation="vertical"
-        android:padding="10dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/item_recents_date_time"
         tools:visibility="visible">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="8dp"
+            android:background="#1FFFFFFF" />
 
         <TextView
             android:id="@+id/item_recents_expanded_meta"
@@ -288,6 +294,12 @@
                 android:textColor="@android:color/white"
                 android:textSize="12sp" />
         </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="8dp"
+            android:background="#1FFFFFFF" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

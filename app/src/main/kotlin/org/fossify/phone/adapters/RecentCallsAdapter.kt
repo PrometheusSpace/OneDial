@@ -637,7 +637,7 @@ class RecentCallsAdapter(
                 val showSimBadge = call.simID > 0
                 itemRecentsSimLabel.beVisibleIf(showSimBadge)
                 if (showSimBadge) {
-                    itemRecentsSimLabel.text = "SIM${call.simID}"
+                    itemRecentsSimLabel.text = "${call.simID}"
                 }
 
                 // Tiny circled indicator (i = ignored [blue], b = blocked [red], t = tagged [amber]) beside the call direction arrow

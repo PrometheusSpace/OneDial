@@ -319,11 +319,15 @@ class MainActivity : SimpleActivity() {
 
     private fun updateMenuColors() {
         binding.mainMenu.updateColors()
+        binding.mainMenu.setBackgroundColor(Color.BLACK)
     }
 
     private fun checkContactPermissions() {
         handlePermission(PERMISSION_READ_CONTACTS) {
-            initFragments()
+            handlePermission(PERMISSION_READ_PHONE_STATE) {
+                updateOnePlusDialpadSimButtons()
+                initFragments()
+            }
         }
     }
 

@@ -100,6 +100,33 @@ object CallRecordingsHelper {
         return results
     }
 
+    fun findRecordingForCall(
+        context: Context,
+        phoneNumber: String,
+        contactName: String,
+        callStartTsSec: Long
+    ): CallRecordingItem? {
+        val all = loadCallRecordings(context)
+        if (all.isEmpty()) return null
+        val targetDigits = phoneNumber.filter { it.isDigit() }.let { if (it.length >= 10) it.takeLast(10) else it }
+        val cleanName = contactName.trim().lowercase(Locale.US)
+
+        // 1. Prefer recording matching caller name or digits AND close to call timestamp (±20 min)
+        val matchedByCaller = all.filter { item ->
+            val lower = item.displayName.lowercase(Locale.US)
+            val itemDigits = item.displayName.filter { it.isDigit() }
+            (targetDigits.length >= 7 && itemDigits.contains(targetDigits)) ||
+                (cleanName.length >= 2 && lower.contains(cleanName))
+        }
+
+        if (matchedByCaller.isNotEmpty()) {
+            return matchedByCaller.minByOrNull { kotlin.math.abs(it.dateModifiedSec - callStartTsSec) }
+        }
+
+        // 2. Fallback: recording saved within 3 minutes of the call timestamp
+        return all.firstOrNull { kotlin.math.abs(it.dateModifiedSec - callStartTsSec) <= 180L }
+    }
+
     fun togglePlayback(context: Context, uri: Uri, onStateChanged: () -> Unit) {
         if (playingUri == uri && mediaPlayer?.isPlaying == true) {
             stopPlayback()

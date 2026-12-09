@@ -11,6 +11,7 @@
     <color name="op_call_green">#4EB857</color>
     <color name="op_missed_coral">#F25C54</color>
     <color name="op_text_secondary">#9E9E9E</color>
+    <color name="ios_tab_inactive">#8E8E93</color>
     <color name="op_segment_track">#1C1C1E</color>
     <color name="op_segment_active">#48484A</color>
     <color name="color_primary">@color/oneplus_red</color>

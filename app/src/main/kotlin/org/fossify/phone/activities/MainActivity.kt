@@ -15,6 +15,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.provider.Settings
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -81,7 +84,7 @@ class MainActivity : SimpleActivity() {
         setContentView(binding.root)
         setupOptionsMenu()
         refreshMenuItems()
-        setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.mainTabsHolder))
+        setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.iosBottomDockHolder))
 
         EventBus.getDefault().register(this)
         launchedDialer = savedInstanceState?.getBoolean(OPEN_DIAL_PAD_AT_LAUNCH) ?: false
@@ -125,6 +128,7 @@ class MainActivity : SimpleActivity() {
 
         setupTabs()
         setupOnePlusDialpadSheet()
+        setupIosBottomDock()
         Contact.sorting = config.sorting
     }
 
@@ -145,6 +149,7 @@ class MainActivity : SimpleActivity() {
         setupTabColors()
         updateOnePlusDialpadSimButtons()
         styleOnePlusDialpadSheet()
+        updateIosBottomDockState()
 
         getAllFragments().forEach {
             it?.setupColors(getProperTextColor(), getProperPrimaryColor(), getProperPrimaryColor())
@@ -430,6 +435,7 @@ class MainActivity : SimpleActivity() {
                 refreshMenuItems()
                 val onRecents = getCurrentFragment() == getRecentsFragment()
                 setDialpadSheetVisible(onRecents && isDialpadSheetVisible, updatePreference = false)
+                updateIosBottomDockState()
             }
         })
 
@@ -876,8 +882,8 @@ class MainActivity : SimpleActivity() {
         }
         val sheet = binding.oneplusDialpadSheet
         sheet.animate().cancel()
+        binding.mainDialpadButton.beVisibleIf(false)
         if (visible) {
-            binding.mainDialpadButton.beVisibleIf(false)
             if (!sheet.isVisible()) {
                 sheet.beVisible()
                 sheet.post {
@@ -897,21 +903,111 @@ class MainActivity : SimpleActivity() {
                     .withEndAction {
                         sheet.beGone()
                         sheet.translationY = 0f
-                        binding.mainDialpadButton.beVisibleIf(true)
                     }
                     .start()
             } else {
                 sheet.beGone()
                 sheet.translationY = 0f
-                binding.mainDialpadButton.beVisibleIf(true)
             }
         }
-        val bottomBarColor = if (visible) {
-            getColor(R.color.op_dialpad_sheet)
-        } else {
-            getBottomNavigationBackgroundColor()
+        updateIosBottomDockState()
+    }
+
+    private fun setupIosBottomDock() {
+        binding.apply {
+            iosTabFavorites.setOnClickListener {
+                switchToTabMask(TAB_FAVORITES)
+                setDialpadSheetVisible(false, updatePreference = false)
+                updateIosBottomDockState()
+            }
+
+            iosTabRecents.setOnClickListener {
+                switchToTabMask(TAB_CALL_HISTORY)
+                clearMissedCalls()
+                updateIosBottomDockState()
+            }
+
+            iosTabContacts.setOnClickListener {
+                switchToTabMask(TAB_CONTACTS)
+                setDialpadSheetVisible(false, updatePreference = false)
+                updateIosBottomDockState()
+            }
+
+            iosTabKeypad.setOnClickListener {
+                val onRecents = getCurrentFragment() == getRecentsFragment()
+                if (!onRecents) {
+                    switchToTabMask(TAB_CALL_HISTORY)
+                    setDialpadSheetVisible(true)
+                } else {
+                    setDialpadSheetVisible(!oneplusDialpadSheet.isVisible())
+                }
+                updateIosBottomDockState()
+            }
+
+            iosTabSearch.setOnClickListener {
+                collapseDialpadSheet()
+                openSearchFromDock()
+            }
         }
-        binding.mainTabsHolder.setBackgroundColor(bottomBarColor)
+        updateIosBottomDockState()
+    }
+
+    private fun switchToTabMask(tabMask: Int) {
+        val visibleTabs = tabsList.filter { it and config.showTabs != 0 }
+        val targetIndex = visibleTabs.indexOf(tabMask)
+        if (targetIndex >= 0 && binding.viewPager.currentItem != targetIndex) {
+            binding.viewPager.currentItem = targetIndex
+        }
+    }
+
+    private fun updateIosBottomDockState() {
+        val activeColor = getColor(R.color.oneplus_red)
+        val inactiveColor = getColor(R.color.ios_tab_inactive)
+        val currentFragment = getCurrentFragment()
+        val keypadOpen = binding.oneplusDialpadSheet.isVisible()
+
+        val favActive = currentFragment == getFavoritesFragment() && !keypadOpen
+        val recentsActive = currentFragment == getRecentsFragment() && !keypadOpen
+        val contactsActive = currentFragment == getContactsFragment() && !keypadOpen
+
+        binding.apply {
+            iosTabFavoritesIcon.setImageResource(if (favActive) R.drawable.ic_star_vector else R.drawable.ic_star_outline_vector)
+            iosTabFavoritesIcon.applyColorFilter(if (favActive) activeColor else inactiveColor)
+            iosTabFavoritesLabel.setTextColor(if (favActive) activeColor else inactiveColor)
+
+            iosTabRecentsIcon.setImageResource(if (recentsActive) R.drawable.ic_clock_filled_vector else R.drawable.ic_clock_vector)
+            iosTabRecentsIcon.applyColorFilter(if (recentsActive) activeColor else inactiveColor)
+            iosTabRecentsLabel.setTextColor(if (recentsActive) activeColor else inactiveColor)
+
+            iosTabContactsIcon.setImageResource(if (contactsActive) R.drawable.ic_person_vector else R.drawable.ic_person_outline_vector)
+            iosTabContactsIcon.applyColorFilter(if (contactsActive) activeColor else inactiveColor)
+            iosTabContactsLabel.setTextColor(if (contactsActive) activeColor else inactiveColor)
+
+            iosTabKeypadIcon.applyColorFilter(if (keypadOpen) activeColor else inactiveColor)
+            iosTabKeypadLabel.setTextColor(if (keypadOpen) activeColor else inactiveColor)
+
+            iosTabSearch.applyColorFilter(if (mainMenu.isSearchOpen) activeColor else Color.WHITE)
+        }
+    }
+
+    private fun openSearchFromDock() {
+        val searchInput = findFirstEditText(binding.mainMenu)
+        if (searchInput != null) {
+            searchInput.requestFocus()
+            searchInput.performClick()
+            showKeyboard(searchInput)
+        }
+    }
+
+    private fun findFirstEditText(view: View): EditText? {
+        if (view is EditText) return view
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                val found = findFirstEditText(view.getChildAt(i))
+                if (found != null) return found
+            }
+        }
+        return null
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)

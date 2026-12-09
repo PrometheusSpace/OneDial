@@ -154,7 +154,7 @@ class Config(context: Context) : BaseConfig(context) {
                 .putBoolean("is_using_auto_theme", false)
                 .putBoolean("is_using_shared_theme", false)
                 .apply()
-            showTabs = TAB_CONTACTS or TAB_CALL_HISTORY
+            showTabs = ALL_TABS_MASK
             defaultTab = TAB_CALL_HISTORY
             backgroundColor = Color.BLACK
             textColor = Color.WHITE

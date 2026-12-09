@@ -62,6 +62,7 @@ import org.fossify.phone.extensions.getDayCode
 import org.fossify.phone.extensions.startAddContactIntent
 import org.fossify.phone.extensions.startCallWithConfirmationCheck
 import org.fossify.phone.extensions.startContactDetailsIntent
+import org.fossify.phone.helpers.CallRecordingsHelper
 import org.fossify.phone.helpers.RecentsHelper
 import org.fossify.phone.helpers.TimedCallRulesHelper
 import org.fossify.phone.helpers.TimedRuleMode
@@ -373,6 +374,14 @@ class RecentCallsAdapter(
                 findItem(R.id.cab_add_number).isVisible = !call.isUnknownNumber
                 findItem(R.id.cab_copy_number).isVisible = !call.isUnknownNumber
                 findItem(R.id.cab_show_call_details).isVisible = !call.isUnknownNumber
+                findItem(R.id.cab_play_recording).apply {
+                    isVisible = !call.isUnknownNumber
+                    title = if (CallRecordingsHelper.playingUri != null) {
+                        activity.getString(R.string.stop_call_recording_playback)
+                    } else {
+                        activity.getString(R.string.play_call_recording)
+                    }
+                }
                 findItem(R.id.cab_block_number).title = activity.getString(R.string.block_number)
                 findItem(R.id.cab_block_number).isVisible = isNougatPlus() && !call.isUnknownNumber
                 val activeRule = TimedCallRulesHelper.getActiveRule(activity, call.phoneNumber)
@@ -438,6 +447,10 @@ class RecentCallsAdapter(
                         executeItemMenuOperation(callId) {
                             showCallDetails()
                         }
+                    }
+
+                    R.id.cab_play_recording -> {
+                        playRecordingForCall(call)
                     }
 
                     R.id.cab_timed_ignore -> {
@@ -634,6 +647,30 @@ class RecentCallsAdapter(
 
                 overflowMenuIcon.setOnClickListener {
                     showPopupMenu(overflowMenuAnchor, call)
+                }
+            }
+        }
+    }
+
+    private fun playRecordingForCall(call: RecentCall) {
+        if (CallRecordingsHelper.playingUri != null) {
+            CallRecordingsHelper.stopPlayback()
+            activity.toast(R.string.stop_call_recording_playback)
+            return
+        }
+        ensureBackgroundThread {
+            val recording = CallRecordingsHelper.findRecordingForCall(
+                context = activity,
+                phoneNumber = call.phoneNumber,
+                contactName = call.name,
+                callStartTsSec = call.startTS.toLong()
+            )
+            activity.runOnUiThread {
+                if (recording != null) {
+                    CallRecordingsHelper.togglePlayback(activity, recording.uri) {}
+                    activity.toast(activity.getString(R.string.playing_recording, recording.displayName))
+                } else {
+                    activity.toast(R.string.no_recording_for_call)
                 }
             }
         }

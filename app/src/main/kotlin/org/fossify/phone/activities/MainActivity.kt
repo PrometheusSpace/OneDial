@@ -69,10 +69,14 @@ class MainActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityMainBinding::inflate)
 
     private var launchedDialer = false
-    private var isDialpadSheetVisible = true
+    private var isDialpadSheetVisible = false
     private val dialpadBuffer = StringBuilder()
+    private var pendingAudioPermissionCallback: ((Boolean) -> Unit)? = null
     private val audioPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            pendingAudioPermissionCallback?.invoke(granted)
+            pendingAudioPermissionCallback = null
+        }
     private var storedShowTabs = 0
     private var storedFontSize = 0
     private var storedStartNameWithSurname = false
@@ -210,15 +214,15 @@ class MainActivity : SimpleActivity() {
 
     override fun onBackPressedCompat(): Boolean {
         return when {
-            binding.mainMenu.isSearchOpen -> {
-                binding.mainMenu.closeSearch()
+            binding.mainMenu.isVisible() || binding.mainMenu.isSearchOpen -> {
+                closeSearchFromDock()
                 true
             }
             dialpadBuffer.isNotEmpty() -> {
                 clearOnePlusDialpadInput()
                 true
             }
-            binding.oneplusDialpadSheet.isVisible() -> {
+            isDialpadSheetVisible || binding.oneplusDialpadSheet.isVisible() -> {
                 setDialpadSheetVisible(false)
                 true
             }
@@ -232,7 +236,8 @@ class MainActivity : SimpleActivity() {
         EventBus.getDefault().unregister(this)
     }
 
-    fun requestAudioPermissionForRecordings() {
+    fun requestAudioPermissionForRecording(callback: (Boolean) -> Unit) {
+        pendingAudioPermissionCallback = callback
         val perm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_AUDIO
         } else {
@@ -264,6 +269,9 @@ class MainActivity : SimpleActivity() {
                 getAllFragments().forEach {
                     it?.onSearchQueryChanged("")
                 }
+                hideKeyboard()
+                binding.mainMenu.beGone()
+                updateIosBottomDockState()
             }
 
             onSearchTextChangedListener = { text ->
@@ -738,7 +746,7 @@ class MainActivity : SimpleActivity() {
 
         var handleDownY = 0f
         var handleMoved = false
-        binding.opDialpadHandleZone.setOnTouchListener { _, event ->
+        val dragTouchListener = View.OnTouchListener { _, event ->
             val sheet = binding.oneplusDialpadSheet
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -748,7 +756,7 @@ class MainActivity : SimpleActivity() {
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dy = (event.rawY - handleDownY).coerceAtLeast(0f)
-                    if (dy > 12f) {
+                    if (dy > 14f) {
                         handleMoved = true
                         sheet.translationY = dy
                     }
@@ -756,8 +764,11 @@ class MainActivity : SimpleActivity() {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     val dy = event.rawY - handleDownY
-                    if (!handleMoved || dy > 70f) {
+                    if (handleMoved && dy > 70f) {
                         setDialpadSheetVisible(false)
+                    } else if (!handleMoved) {
+                        binding.opDialpadPaste.beVisible()
+                        sheet.animate().translationY(0f).setDuration(120L).start()
                     } else {
                         sheet.animate().translationY(0f).setDuration(140L).start()
                     }
@@ -766,6 +777,8 @@ class MainActivity : SimpleActivity() {
                 else -> false
             }
         }
+        binding.opDialpadInputRow.setOnTouchListener(dragTouchListener)
+        binding.opDialpadInput.setOnTouchListener(dragTouchListener)
 
         binding.opDialpadHide.setOnClickListener {
             setDialpadSheetVisible(false)
@@ -819,6 +832,7 @@ class MainActivity : SimpleActivity() {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             val clipText = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
             val cleaned = clipText.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+            binding.opDialpadPaste.beGone()
             if (cleaned.isNotEmpty()) {
                 dialpadBuffer.clear()
                 dialpadBuffer.append(cleaned)
@@ -832,7 +846,7 @@ class MainActivity : SimpleActivity() {
 
         updateOnePlusDialpadSimButtons()
         styleOnePlusDialpadSheet()
-        setDialpadSheetVisible(true)
+        setDialpadSheetVisible(false)
     }
 
     private fun styleOnePlusDialpadSheet() {
@@ -865,6 +879,7 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun appendOnePlusDialpadChar(char: Char) {
+        binding.opDialpadPaste.beGone()
         dialpadBuffer.append(char)
         updateOnePlusDialpadInput()
     }
@@ -921,6 +936,9 @@ class MainActivity : SimpleActivity() {
         val sheet = binding.oneplusDialpadSheet
         sheet.animate().cancel()
         binding.mainDialpadButton.beVisibleIf(false)
+        if (!visible) {
+            binding.opDialpadPaste.beGone()
+        }
         if (visible) {
             if (!sheet.isVisible()) {
                 sheet.beVisible()
@@ -941,6 +959,7 @@ class MainActivity : SimpleActivity() {
                     .withEndAction {
                         sheet.beGone()
                         sheet.translationY = 0f
+                        updateIosBottomDockState(keypadOpenOverride = false)
                     }
                     .start()
             } else {
@@ -948,7 +967,7 @@ class MainActivity : SimpleActivity() {
                 sheet.translationY = 0f
             }
         }
-        updateIosBottomDockState()
+        updateIosBottomDockState(keypadOpenOverride = visible)
     }
 
     private fun setupIosBottomDock() {
@@ -984,11 +1003,15 @@ class MainActivity : SimpleActivity() {
             }
 
             iosTabSearch.setOnClickListener {
-                collapseDialpadSheet()
-                openSearchFromDock()
+                if (binding.mainMenu.isVisible()) {
+                    closeSearchFromDock()
+                } else {
+                    collapseDialpadSheet()
+                    openSearchFromDock()
+                }
             }
         }
-        updateIosBottomDockState()
+        updateIosBottomDockState(keypadOpenOverride = false)
     }
 
     private fun switchToTabMask(tabMask: Int) {
@@ -999,11 +1022,11 @@ class MainActivity : SimpleActivity() {
         }
     }
 
-    private fun updateIosBottomDockState() {
+    private fun updateIosBottomDockState(keypadOpenOverride: Boolean? = null) {
         val activeColor = getColor(R.color.oneplus_red)
         val inactiveColor = getColor(R.color.ios_tab_inactive)
         val currentFragment = getCurrentFragment()
-        val keypadOpen = binding.oneplusDialpadSheet.isVisible()
+        val keypadOpen = keypadOpenOverride ?: (isDialpadSheetVisible && binding.oneplusDialpadSheet.isVisible())
 
         val favActive = currentFragment == getFavoritesFragment() && !keypadOpen
         val recentsActive = currentFragment == getRecentsFragment() && !keypadOpen
@@ -1025,17 +1048,33 @@ class MainActivity : SimpleActivity() {
             iosTabKeypadIcon.applyColorFilter(if (keypadOpen) activeColor else inactiveColor)
             iosTabKeypadLabel.setTextColor(if (keypadOpen) activeColor else inactiveColor)
 
-            iosTabSearch.applyColorFilter(if (mainMenu.isSearchOpen) activeColor else Color.WHITE)
+            iosTabSearch.applyColorFilter(if (mainMenu.isVisible()) activeColor else Color.WHITE)
         }
     }
 
     private fun openSearchFromDock() {
-        val searchInput = findFirstEditText(binding.mainMenu)
-        if (searchInput != null) {
-            searchInput.requestFocus()
-            searchInput.performClick()
-            showKeyboard(searchInput)
+        binding.mainMenu.beVisible()
+        binding.mainMenu.post {
+            val searchInput = findFirstEditText(binding.mainMenu)
+            if (searchInput != null) {
+                searchInput.requestFocus()
+                searchInput.performClick()
+                showKeyboard(searchInput)
+            }
+            updateIosBottomDockState()
         }
+    }
+
+    private fun closeSearchFromDock() {
+        if (binding.mainMenu.isSearchOpen) {
+            binding.mainMenu.closeSearch()
+        }
+        getAllFragments().forEach {
+            it?.onSearchQueryChanged("")
+        }
+        hideKeyboard()
+        binding.mainMenu.beGone()
+        updateIosBottomDockState()
     }
 
     private fun findFirstEditText(view: View): EditText? {

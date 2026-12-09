@@ -86,18 +86,6 @@ class RecentsFragment(
             }
         }
 
-        binding.recentsFilterAll.setOnClickListener {
-            activeFilterMode = FILTER_ALL
-            updateFilterPillUI()
-            applyCurrentFilters()
-        }
-
-        binding.recentsFilterMissed.setOnClickListener {
-            activeFilterMode = FILTER_MISSED
-            updateFilterPillUI()
-            applyCurrentFilters()
-        }
-
         binding.recentsFilterChip.setOnClickListener {
             showCallLogFilterDialog()
         }
@@ -201,21 +189,6 @@ class RecentsFragment(
     }
 
     private fun updateFilterPillUI() {
-        val activeColor = ContextCompat.getColor(context, android.R.color.white)
-        val inactiveColor = ContextCompat.getColor(context, R.color.op_text_secondary)
-
-        if (activeFilterMode == FILTER_MISSED) {
-            binding.recentsFilterAll.background = null
-            binding.recentsFilterAll.setTextColor(inactiveColor)
-            binding.recentsFilterMissed.setBackgroundResource(R.drawable.bg_oneplus_segment_active)
-            binding.recentsFilterMissed.setTextColor(activeColor)
-        } else {
-            binding.recentsFilterAll.setBackgroundResource(R.drawable.bg_oneplus_segment_active)
-            binding.recentsFilterAll.setTextColor(activeColor)
-            binding.recentsFilterMissed.background = null
-            binding.recentsFilterMissed.setTextColor(inactiveColor)
-        }
-
         val chipLabelRes = when (activeFilterMode) {
             FILTER_MISSED -> R.string.filter_missed_calls
             FILTER_INCOMING -> R.string.filter_incoming_calls

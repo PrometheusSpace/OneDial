@@ -7,6 +7,7 @@ import android.provider.CallLog.Calls
 import android.provider.CallLog.Calls.PRESENTATION_UNAVAILABLE
 import android.provider.CallLog.Calls.PRESENTATION_UNKNOWN
 import android.telephony.PhoneNumberUtils
+import android.telephony.SubscriptionManager
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.*
 import org.fossify.commons.models.contacts.Contact
@@ -148,9 +149,22 @@ class RecentsHelper(private val context: Context) {
         )
 
         val accountIdToSimAccountMap = HashMap<String, SIMAccount>()
+        val subIdToSlotMap = HashMap<String, Int>()
         context.getAvailableSIMCardLabels().forEach {
             accountIdToSimAccountMap[it.handle.id] = it
         }
+        try {
+            val subManager = context.getSystemService(SubscriptionManager::class.java)
+            subManager?.activeSubscriptionInfoList?.forEach { info ->
+                val slotNum = info.simSlotIndex + 1
+                subIdToSlotMap[info.subscriptionId.toString()] = slotNum
+                if (!info.iccId.isNullOrBlank()) {
+                    subIdToSlotMap[info.iccId] = slotNum
+                }
+            }
+        } catch (_: Exception) {
+        }
+        val seenAccountIds = LinkedHashMap<String, Int>()
 
         val cursor = if (isNougatPlus()) {
             // https://issuetracker.google.com/issues/175198972?pli=1#comment6
@@ -246,6 +260,24 @@ class RecentsHelper(private val context: Context) {
                 val type = cursor.getIntValue(Calls.TYPE)
                 val accountId = cursor.getStringValue(Calls.PHONE_ACCOUNT_ID)
                 val simAccount = accountIdToSimAccountMap[accountId]
+                val resolvedSimId = when {
+                    simAccount != null -> simAccount.id
+                    !accountId.isNullOrBlank() && subIdToSlotMap.containsKey(accountId) -> subIdToSlotMap[accountId]!!
+                    !accountId.isNullOrBlank() -> {
+                        val subMatch = subIdToSlotMap.entries.firstOrNull { (k, _) ->
+                            accountId.contains(k, ignoreCase = true) || k.contains(accountId, ignoreCase = true)
+                        }?.value
+                        subMatch ?: seenAccountIds.getOrPut(accountId) {
+                            when (accountId) {
+                                "0" -> 1
+                                "1" -> 1
+                                "2" -> 2
+                                else -> (seenAccountIds.size % 2) + 1
+                            }
+                        }
+                    }
+                    else -> -1
+                }
                 var specificNumber = ""
                 var specificType = ""
 
@@ -268,7 +300,7 @@ class RecentsHelper(private val context: Context) {
                         startTS = startTS,
                         duration = duration,
                         type = type,
-                        simID = simAccount?.id ?: -1,
+                        simID = resolvedSimId,
                         simColor = simAccount?.color ?: -1,
                         specificNumber = specificNumber,
                         specificType = specificType,

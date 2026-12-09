@@ -1,9 +1,13 @@
 package org.fossify.phone.adapters
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
+import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.provider.CallLog.Calls
+import androidx.core.content.ContextCompat
 import android.text.SpannableString
 import android.text.TextUtils
 import android.util.TypedValue
@@ -766,9 +770,32 @@ class RecentCallsAdapter(
     private fun playRecordingForCall(call: RecentCall) {
         if (CallRecordingsHelper.playingUri != null) {
             CallRecordingsHelper.stopPlayback()
+            notifyDataSetChanged()
             activity.toast(R.string.stop_call_recording_playback)
             return
         }
+
+        val audioPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        if (ContextCompat.checkSelfPermission(activity, audioPerm) != PackageManager.PERMISSION_GRANTED) {
+            val mainAct = activity as? MainActivity
+            if (mainAct != null) {
+                mainAct.requestAudioPermissionForRecording { granted ->
+                    if (granted) {
+                        playRecordingForCall(call)
+                    } else {
+                        activity.toast(R.string.grant_audio_permission)
+                    }
+                }
+            } else {
+                activity.toast(R.string.grant_audio_permission)
+            }
+            return
+        }
+
         ensureBackgroundThread {
             val recording = CallRecordingsHelper.findRecordingForCall(
                 context = activity,
@@ -778,7 +805,10 @@ class RecentCallsAdapter(
             )
             activity.runOnUiThread {
                 if (recording != null) {
-                    CallRecordingsHelper.togglePlayback(activity, recording.uri) {}
+                    CallRecordingsHelper.togglePlayback(activity, recording.uri) {
+                        activity.runOnUiThread { notifyDataSetChanged() }
+                    }
+                    notifyDataSetChanged()
                     activity.toast(activity.getString(R.string.playing_recording, recording.displayName))
                 } else {
                     activity.toast(R.string.no_recording_for_call)

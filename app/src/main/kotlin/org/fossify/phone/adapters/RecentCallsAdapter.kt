@@ -379,11 +379,10 @@ class RecentCallsAdapter(
         PopupMenu(contextTheme, view, Gravity.END).apply {
             inflate(R.menu.menu_recent_item_options)
             menu.apply {
-                val areMultipleSIMsAvailable = activity.areMultipleSIMsAvailable()
-                findItem(R.id.cab_call).isVisible = !areMultipleSIMsAvailable && !call.isUnknownNumber
-                findItem(R.id.cab_call_sim_1).isVisible = areMultipleSIMsAvailable && !call.isUnknownNumber
-                findItem(R.id.cab_call_sim_2).isVisible = areMultipleSIMsAvailable && !call.isUnknownNumber
-                findItem(R.id.cab_send_sms).isVisible = !call.isUnknownNumber
+                findItem(R.id.cab_call).isVisible = false
+                findItem(R.id.cab_call_sim_1).isVisible = false
+                findItem(R.id.cab_call_sim_2).isVisible = false
+                findItem(R.id.cab_send_sms).isVisible = false
                 findItem(R.id.cab_view_details).isVisible = contact != null && !call.isUnknownNumber
                 findItem(R.id.cab_add_number).isVisible = !call.isUnknownNumber
                 findItem(R.id.cab_copy_number).isVisible = !call.isUnknownNumber
@@ -622,20 +621,19 @@ class RecentCallsAdapter(
                     itemRecentsSimLabel.text = "SIM${call.simID}"
                 }
 
-                // Show active temporary tag or timed Ignore/Block status badge
+                // Compact inline symbol only (keeps OnePlus slim tile height); full details live in expanded menu
                 val activeTag = CallerTagHelper.getActiveTag(activity, call.phoneNumber)
                 val activeRule = TimedCallRulesHelper.getActiveRule(activity, call.phoneNumber)
-                val badgeParts = mutableListOf<String>()
-                if (activeTag != null) {
-                    badgeParts.add("🏷 ${activeTag.shortLabel()}")
+                val compactSymbols = buildString {
+                    if (activeTag != null) append("🏷")
+                    if (activeRule != null) {
+                        if (isNotEmpty()) append(" ")
+                        append(if (activeRule.mode == TimedRuleMode.IGNORE) "🔇" else "🚫")
+                    }
                 }
-                if (activeRule != null) {
-                    val prefix = if (activeRule.mode == TimedRuleMode.IGNORE) "🔇 Ignored" else "🚫 Blocked"
-                    badgeParts.add("$prefix · ${activeRule.remainingLabel()}")
-                }
-                itemRecentsTagBadge.beVisibleIf(badgeParts.isNotEmpty())
-                if (badgeParts.isNotEmpty()) {
-                    itemRecentsTagBadge.text = badgeParts.joinToString("  •  ")
+                itemRecentsTagBadge.beVisibleIf(compactSymbols.isNotEmpty())
+                if (compactSymbols.isNotEmpty()) {
+                    itemRecentsTagBadge.text = compactSymbols
                 }
 
                 // Samsung-style inline expandable panel
@@ -645,7 +643,12 @@ class RecentCallsAdapter(
                     val formattedNum = if (formatPhoneNumbers) call.phoneNumber.formatPhoneNumber() else call.phoneNumber
                     val simInfo = if (call.simID > 0) "  •  SIM${call.simID}" else ""
                     val durInfo = if (shouldShowDuration) "  •  ${activity.formatSecondsToShortTimeString(call.duration)}" else ""
-                    itemRecentsExpandedMeta.text = "$formattedNum$simInfo$durInfo"
+                    val tagDetail = if (activeTag != null) "\n🏷 ${activeTag.shortLabel()}" else ""
+                    val ruleDetail = if (activeRule != null) {
+                        val prefix = if (activeRule.mode == TimedRuleMode.IGNORE) "🔇 Ignored" else "🚫 Blocked"
+                        "\n$prefix · ${activeRule.remainingLabel()}"
+                    } else ""
+                    itemRecentsExpandedMeta.text = "$formattedNum$simInfo$durInfo$tagDetail$ruleDetail"
 
                     expandedBtnSim1.text = activity.getString(if (areMultipleSIMsAvailable) R.string.sim_1 else R.string.call_label)
                     expandedBtnSim2.beVisibleIf(areMultipleSIMsAvailable)

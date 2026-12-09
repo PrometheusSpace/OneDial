@@ -18,9 +18,9 @@
         android:layout_marginEnd="@dimen/small_margin"
         android:padding="@dimen/small_margin"
         android:src="@drawable/ic_person_vector"
-        app:layout_constraintBottom_toBottomOf="@+id/item_recents_tag_badge"
+        app:layout_constraintBottom_toBottomOf="@+id/item_recents_date_time"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="@+id/item_recents_name" />
 
     <TextView
         android:id="@+id/item_recents_name"
@@ -159,18 +159,14 @@
         android:id="@+id/item_recents_tag_badge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/small_margin"
-        android:layout_marginTop="4dp"
-        android:background="@drawable/bg_ios_action_pill"
-        android:fontFamily="sans-serif-medium"
-        android:paddingHorizontal="8dp"
-        android:paddingVertical="2dp"
+        android:layout_marginStart="6dp"
         android:textColor="@color/oneplus_red"
-        android:textSize="11sp"
+        android:textSize="12sp"
         android:visibility="gone"
-        app:layout_constraintStart_toEndOf="@+id/item_recents_image"
-        app:layout_constraintTop_toBottomOf="@+id/item_recents_date_time"
-        tools:text="Delivery boy · 6d"
+        app:layout_constraintBottom_toBottomOf="@+id/item_recents_date_time"
+        app:layout_constraintStart_toEndOf="@+id/item_recents_duration"
+        app:layout_constraintTop_toTopOf="@+id/item_recents_date_time"
+        tools:text="🏷"
         tools:visibility="visible" />
 
     <ImageView
@@ -202,7 +198,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/item_recents_tag_badge"
+        app:layout_constraintTop_toBottomOf="@+id/item_recents_date_time"
         tools:visibility="visible">
 
         <TextView
@@ -211,7 +207,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
             android:ellipsize="end"
-            android:maxLines="2"
+            android:maxLines="4"
             android:textColor="@color/op_text_secondary"
             android:textSize="12sp"
             tools:text="+91 99563 20906" />

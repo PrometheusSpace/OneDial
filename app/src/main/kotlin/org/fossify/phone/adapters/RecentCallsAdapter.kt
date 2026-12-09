@@ -645,7 +645,7 @@ class RecentCallsAdapter(
                 if (isExpanded) {
                     val formattedNum = if (formatPhoneNumbers) call.phoneNumber.formatPhoneNumber() else call.phoneNumber
                     val simInfo = if (call.simID > 0) "  •  SIM${call.simID}" else ""
-                    val durInfo = if (shouldShowDuration) "  •  ${call.duration.formatSecondsToShortTimeString(activity)}" else ""
+                    val durInfo = if (shouldShowDuration) "  •  ${activity.formatSecondsToShortTimeString(call.duration)}" else ""
                     itemRecentsExpandedMeta.text = "$formattedNum$simInfo$durInfo"
 
                     expandedBtnSim1.text = activity.getString(if (areMultipleSIMsAvailable) R.string.sim_1 else R.string.call_label)

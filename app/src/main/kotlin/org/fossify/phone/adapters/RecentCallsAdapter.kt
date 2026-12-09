@@ -4,7 +4,9 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.provider.CallLog.Calls
 import androidx.core.content.ContextCompat
@@ -638,18 +640,26 @@ class RecentCallsAdapter(
                     itemRecentsSimLabel.text = "SIM${call.simID}"
                 }
 
-                // Tiny circled indicator (i = ignored, b = blocked, t = tagged) beside the call direction arrow
+                // Tiny circled indicator (i = ignored [blue], b = blocked [red], t = tagged [amber]) beside the call direction arrow
                 val activeTag = CallerTagHelper.getActiveTag(activity, call.phoneNumber)
                 val activeRule = TimedCallRulesHelper.getActiveRule(activity, call.phoneNumber)
-                val statusGlyph = when {
-                    activeRule?.mode == TimedRuleMode.BLOCK -> "b"
-                    activeRule?.mode == TimedRuleMode.IGNORE -> "i"
-                    activeTag != null -> "t"
-                    else -> ""
+                val statusInfo = when {
+                    activeRule?.mode == TimedRuleMode.BLOCK -> Triple("b", Color.parseColor("#EB0028"), Color.parseColor("#26EB0028"))
+                    activeRule?.mode == TimedRuleMode.IGNORE -> Triple("i", Color.parseColor("#2196F3"), Color.parseColor("#262196F3"))
+                    activeTag != null -> Triple("t", Color.parseColor("#FFB300"), Color.parseColor("#26FFB300"))
+                    else -> null
                 }
-                itemRecentsTagBadge.beVisibleIf(statusGlyph.isNotEmpty())
-                if (statusGlyph.isNotEmpty()) {
-                    itemRecentsTagBadge.text = statusGlyph
+                itemRecentsTagBadge.beVisibleIf(statusInfo != null)
+                if (statusInfo != null) {
+                    val (glyph, fgColor, fillColor) = statusInfo
+                    itemRecentsTagBadge.text = glyph
+                    itemRecentsTagBadge.setTextColor(fgColor)
+                    val strokePx = (1 * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+                    itemRecentsTagBadge.background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(fillColor)
+                        setStroke(strokePx, fgColor)
+                    }
                 }
 
                 // Samsung-style inline expandable panel

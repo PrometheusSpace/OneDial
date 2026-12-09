@@ -54,20 +54,48 @@
                     android:background="@drawable/bg_oneplus_drag_handle" />
             </FrameLayout>
 
-            <TextView
-                android:id="@+id/op_dialpad_input"
+            <LinearLayout
+                android:id="@+id/op_dialpad_input_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="start"
-                android:fontFamily="sans-serif-light"
-                android:gravity="center"
-                android:paddingHorizontal="24dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                android:singleLine="true"
-                android:textColor="@android:color/white"
-                android:textSize="30sp"
-                android:visibility="gone" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingBottom="4dp">
+
+                <EditText
+                    android:id="@+id/op_dialpad_input"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_ios_action_pill"
+                    android:ellipsize="start"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:hint="@string/paste_number_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="phone"
+                    android:paddingHorizontal="14dp"
+                    android:singleLine="true"
+                    android:textColor="@android:color/white"
+                    android:textColorHint="@color/op_text_secondary"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:id="@+id/op_dialpad_paste"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_ios_action_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/paste_label"
+                    android:textColor="@color/oneplus_red"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/op_add_contact_btn"

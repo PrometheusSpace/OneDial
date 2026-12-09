@@ -1,13 +1,15 @@
 package org.fossify.phone.fragments
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.provider.CallLog
 import android.util.AttributeSet
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
+import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.baseConfig
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beGoneIf
@@ -15,17 +17,18 @@ import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.getMyContactsCursor
 import org.fossify.commons.extensions.hasPermission
 import org.fossify.commons.extensions.isVisible
+import org.fossify.commons.extensions.launchSendSMSIntent
 import org.fossify.commons.extensions.underlineText
 import org.fossify.commons.helpers.ContactsHelper
 import org.fossify.commons.helpers.MyContactsContentProvider
 import org.fossify.commons.helpers.PERMISSION_READ_CALL_LOG
 import org.fossify.commons.helpers.SMT_PRIVATE
 import org.fossify.commons.helpers.ensureBackgroundThread
+import org.fossify.commons.models.RadioItem
 import org.fossify.commons.models.contacts.Contact
 import org.fossify.phone.R
 import org.fossify.phone.activities.MainActivity
 import org.fossify.phone.activities.SimpleActivity
-import org.fossify.phone.adapters.CallRecordingsAdapter
 import org.fossify.phone.adapters.RecentCallsAdapter
 import org.fossify.phone.databinding.FragmentRecentsBinding
 import org.fossify.phone.extensions.config
@@ -33,7 +36,7 @@ import org.fossify.phone.extensions.runAfterAnimations
 import org.fossify.phone.extensions.startAddContactIntent
 import org.fossify.phone.extensions.startCallWithConfirmationCheck
 import org.fossify.phone.extensions.startContactDetailsIntent
-import org.fossify.phone.helpers.CallRecordingsHelper
+import org.fossify.phone.helpers.CallerTagHelper
 import org.fossify.phone.helpers.RecentsHelper
 import org.fossify.phone.interfaces.RefreshItemsListener
 import org.fossify.phone.models.CallLogItem
@@ -46,13 +49,17 @@ class RecentsFragment(
     companion object {
         private const val FILTER_ALL = 0
         private const val FILTER_MISSED = 1
-        private const val FILTER_RECORDINGS = 2
+        private const val FILTER_INCOMING = 2
+        private const val FILTER_OUTGOING = 3
+        private const val FILTER_SIM1 = 4
+        private const val FILTER_SIM2 = 5
+        private const val FILTER_TAGGED = 6
     }
 
     private lateinit var binding: FragmentRecentsBinding
     private var allRecentCalls = listOf<CallLogItem>()
     private var recentsAdapter: RecentCallsAdapter? = null
-    private var recordingsAdapter: CallRecordingsAdapter? = null
+    private var swipeHelperAttached = false
 
     private var searchQuery: String? = null
     private var activeFilterMode: Int = FILTER_ALL
@@ -80,29 +87,23 @@ class RecentsFragment(
         }
 
         binding.recentsFilterAll.setOnClickListener {
-            if (activeFilterMode != FILTER_ALL) {
-                activeFilterMode = FILTER_ALL
-                CallRecordingsHelper.stopPlayback()
-                updateFilterPillUI()
-                applyCurrentFilters()
-            }
+            activeFilterMode = FILTER_ALL
+            updateFilterPillUI()
+            applyCurrentFilters()
         }
 
         binding.recentsFilterMissed.setOnClickListener {
-            if (activeFilterMode != FILTER_MISSED) {
-                activeFilterMode = FILTER_MISSED
-                CallRecordingsHelper.stopPlayback()
-                updateFilterPillUI()
-                applyCurrentFilters()
-            }
+            activeFilterMode = FILTER_MISSED
+            updateFilterPillUI()
+            applyCurrentFilters()
         }
 
-        binding.recentsFilterRecordings.setOnClickListener {
-            if (activeFilterMode != FILTER_RECORDINGS) {
-                activeFilterMode = FILTER_RECORDINGS
-                updateFilterPillUI()
-                loadAndShowRecordings()
-            }
+        binding.recentsFilterChip.setOnClickListener {
+            showCallLogFilterDialog()
+        }
+
+        binding.recentsOneplusHeader.setOnClickListener {
+            (activity as? MainActivity)?.collapseDialpadSheet()
         }
 
         val collapseOnScroll = object : RecyclerView.OnScrollListener() {
@@ -113,110 +114,140 @@ class RecentsFragment(
             }
         }
         binding.recentsList.addOnScrollListener(collapseOnScroll)
-        binding.recentsRecordingsList.addOnScrollListener(collapseOnScroll)
+        attachSwipeActions()
 
         updateFilterPillUI()
+    }
+
+    private fun attachSwipeActions() {
+        if (swipeHelperAttached) return
+        swipeHelperAttached = true
+        val callPaint = Paint().apply { color = Color.parseColor("#2E7D32") }
+        val smsPaint = Paint().apply { color = Color.parseColor("#1565C0") }
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 14f * resources.displayMetrics.density
+            isFakeBoldText = true
+        }
+
+        val callback = object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
+            override fun onMove(rv: RecyclerView, vh: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder) = false
+
+            override fun getSwipeDirs(rv: RecyclerView, vh: RecyclerView.ViewHolder): Int {
+                val pos = vh.bindingAdapterPosition
+                val item = recentsAdapter?.currentList?.getOrNull(pos)
+                return if (item is RecentCall && !item.isUnknownNumber) {
+                    ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
+                } else {
+                    0
+                }
+            }
+
+            override fun onSwiped(vh: RecyclerView.ViewHolder, direction: Int) {
+                val pos = vh.bindingAdapterPosition
+                val item = recentsAdapter?.currentList?.getOrNull(pos) as? RecentCall
+                recentsAdapter?.notifyItemChanged(pos)
+                if (item != null && !item.isUnknownNumber) {
+                    if (direction == ItemTouchHelper.RIGHT) {
+                        activity?.startCallWithConfirmationCheck(item.phoneNumber, item.name)
+                    } else if (direction == ItemTouchHelper.LEFT) {
+                        activity?.launchSendSMSIntent(item.phoneNumber)
+                    }
+                }
+            }
+
+            override fun onChildDraw(
+                c: Canvas,
+                rv: RecyclerView,
+                vh: RecyclerView.ViewHolder,
+                dX: Float,
+                dY: Float,
+                actionState: Int,
+                isCurrentlyActive: Boolean
+            ) {
+                val itemView = vh.itemView
+                val pad = 24f * resources.displayMetrics.density
+                val textY = itemView.top + (itemView.height / 2f) + (textPaint.textSize / 3f)
+                if (dX > 20f) {
+                    c.drawRect(itemView.left.toFloat(), itemView.top.toFloat(), itemView.left + dX, itemView.bottom.toFloat(), callPaint)
+                    c.drawText("CALL", itemView.left + pad, textY, textPaint)
+                } else if (dX < -20f) {
+                    c.drawRect(itemView.right + dX, itemView.top.toFloat(), itemView.right.toFloat(), itemView.bottom.toFloat(), smsPaint)
+                    val label = "SMS"
+                    c.drawText(label, itemView.right - pad - textPaint.measureText(label), textY, textPaint)
+                }
+                super.onChildDraw(c, rv, vh, dX, dY, actionState, isCurrentlyActive)
+            }
+        }
+        ItemTouchHelper(callback).attachToRecyclerView(binding.recentsList)
+    }
+
+    fun showCallLogFilterDialog() {
+        val act = activity ?: return
+        val items = arrayListOf(
+            RadioItem(FILTER_ALL, act.getString(R.string.filter_all_calls)),
+            RadioItem(FILTER_MISSED, act.getString(R.string.filter_missed_calls)),
+            RadioItem(FILTER_INCOMING, act.getString(R.string.filter_incoming_calls)),
+            RadioItem(FILTER_OUTGOING, act.getString(R.string.filter_outgoing_calls)),
+            RadioItem(FILTER_SIM1, act.getString(R.string.filter_sim1_calls)),
+            RadioItem(FILTER_SIM2, act.getString(R.string.filter_sim2_calls)),
+            RadioItem(FILTER_TAGGED, act.getString(R.string.filter_tagged_calls))
+        )
+        RadioGroupDialog(act, items, activeFilterMode, R.string.filter_call_log) { selected ->
+            activeFilterMode = selected as Int
+            updateFilterPillUI()
+            applyCurrentFilters()
+        }
     }
 
     private fun updateFilterPillUI() {
         val activeColor = ContextCompat.getColor(context, android.R.color.white)
         val inactiveColor = ContextCompat.getColor(context, R.color.op_text_secondary)
 
-        val pills = listOf(
-            binding.recentsFilterAll to FILTER_ALL,
-            binding.recentsFilterMissed to FILTER_MISSED,
-            binding.recentsFilterRecordings to FILTER_RECORDINGS
-        )
-        pills.forEach { (view, mode) ->
-            if (activeFilterMode == mode) {
-                view.setBackgroundResource(R.drawable.bg_oneplus_segment_active)
-                view.setTextColor(activeColor)
-            } else {
-                view.background = null
-                view.setTextColor(inactiveColor)
-            }
-        }
-
-        binding.recentsHeaderTitle.setText(
-            if (activeFilterMode == FILTER_RECORDINGS) R.string.tab_recordings else R.string.calls
-        )
-    }
-
-    private fun hasAudioReadPermission(): Boolean {
-        val perm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_AUDIO
+        if (activeFilterMode == FILTER_MISSED) {
+            binding.recentsFilterAll.background = null
+            binding.recentsFilterAll.setTextColor(inactiveColor)
+            binding.recentsFilterMissed.setBackgroundResource(R.drawable.bg_oneplus_segment_active)
+            binding.recentsFilterMissed.setTextColor(activeColor)
         } else {
-            Manifest.permission.READ_EXTERNAL_STORAGE
+            binding.recentsFilterAll.setBackgroundResource(R.drawable.bg_oneplus_segment_active)
+            binding.recentsFilterAll.setTextColor(activeColor)
+            binding.recentsFilterMissed.background = null
+            binding.recentsFilterMissed.setTextColor(inactiveColor)
         }
-        return ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
+
+        val chipLabelRes = when (activeFilterMode) {
+            FILTER_MISSED -> R.string.filter_missed_calls
+            FILTER_INCOMING -> R.string.filter_incoming_calls
+            FILTER_OUTGOING -> R.string.filter_outgoing_calls
+            FILTER_SIM1 -> R.string.filter_sim1_calls
+            FILTER_SIM2 -> R.string.filter_sim2_calls
+            FILTER_TAGGED -> R.string.filter_tagged_calls
+            else -> R.string.filter_all_calls
+        }
+        binding.recentsFilterChip.text = "${context.getString(chipLabelRes)} ▾"
     }
 
-    private fun loadAndShowRecordings() {
-        binding.recentsList.beGone()
-        binding.recentsPlaceholder2.beGone()
-        if (!hasAudioReadPermission()) {
-            binding.recentsRecordingsList.beGone()
-            binding.recentsPlaceholder.text = context.getString(R.string.grant_audio_permission)
-            binding.recentsPlaceholder.beVisible()
-            (activity as? MainActivity)?.requestAudioPermissionForRecordings()
-            return
-        }
-
-        ensureBackgroundThread {
-            val items = CallRecordingsHelper.loadCallRecordings(context)
-            activity?.runOnUiThread {
-                if (activeFilterMode != FILTER_RECORDINGS) return@runOnUiThread
-                if (items.isEmpty()) {
-                    binding.recentsRecordingsList.beGone()
-                    binding.recentsPlaceholder.text = context.getString(R.string.no_recordings_found)
-                    binding.recentsPlaceholder.beVisible()
-                } else {
-                    binding.recentsPlaceholder.beGone()
-                    binding.recentsRecordingsList.beVisible()
-                    if (recordingsAdapter == null) {
-                        recordingsAdapter = CallRecordingsAdapter(items) { recording ->
-                            CallRecordingsHelper.togglePlayback(context, recording.uri) {
-                                activity?.runOnUiThread {
-                                    recordingsAdapter?.notifyDataSetChanged()
-                                }
-                            }
-                        }
-                        binding.recentsRecordingsList.adapter = recordingsAdapter
-                    } else {
-                        recordingsAdapter?.updateItems(items)
-                    }
-                }
-            }
-        }
-    }
-
-    fun onAudioPermissionResult(granted: Boolean) {
-        if (activeFilterMode == FILTER_RECORDINGS) {
-            if (granted) {
-                loadAndShowRecordings()
-            } else {
-                binding.recentsPlaceholder.text = context.getString(R.string.grant_audio_permission)
-                binding.recentsPlaceholder.beVisible()
-            }
+    private fun matchesActiveFilter(call: RecentCall): Boolean {
+        return when (activeFilterMode) {
+            FILTER_MISSED -> call.type == CallLog.Calls.MISSED_TYPE
+            FILTER_INCOMING -> call.type == CallLog.Calls.INCOMING_TYPE
+            FILTER_OUTGOING -> call.type == CallLog.Calls.OUTGOING_TYPE
+            FILTER_SIM1 -> call.simID == 1
+            FILTER_SIM2 -> call.simID == 2
+            FILTER_TAGGED -> CallerTagHelper.getActiveTag(context, call.phoneNumber) != null
+            else -> true
         }
     }
 
     private fun getBaseFilteredCalls(): List<CallLogItem> {
-        return if (activeFilterMode == FILTER_MISSED) {
-            allRecentCalls.filter { item ->
-                item is RecentCall && item.type == CallLog.Calls.MISSED_TYPE
-            }
-        } else {
-            allRecentCalls
+        if (activeFilterMode == FILTER_ALL) return allRecentCalls
+        return allRecentCalls.filter { item ->
+            item is RecentCall && matchesActiveFilter(item)
         }
     }
 
     private fun applyCurrentFilters() {
-        if (activeFilterMode == FILTER_RECORDINGS) {
-            loadAndShowRecordings()
-            return
-        }
-        binding.recentsRecordingsList.beGone()
         binding.recentsPlaceholder.text = context.getString(
             if (context.hasPermission(PERMISSION_READ_CALL_LOG)) R.string.no_previous_calls else R.string.could_not_access_the_call_history
         )
@@ -278,12 +309,13 @@ class RecentsFragment(
             val recentCalls = allRecentCalls
                 .filterIsInstance<RecentCall>()
                 .filter { call ->
-                    if (activeFilterMode == FILTER_MISSED && call.type != CallLog.Calls.MISSED_TYPE) {
+                    if (!matchesActiveFilter(call)) {
                         return@filter false
                     }
                     if (fixedText.isEmpty()) return@filter true
 
                     val nameMatch = call.name.contains(fixedText, true)
+                    val tagMatch = CallerTagHelper.getActiveTag(context, call.phoneNumber)?.tag?.contains(fixedText, true) == true
                     val numberMatch = call.doesContainPhoneNumber(fixedText) ||
                         (digitsOnly.isNotEmpty() && call.phoneNumber.filter { it.isDigit() }.contains(digitsOnly))
                     val t9Match = digitsOnly.length >= 2 && matchesT9(call.name, digitsOnly)
@@ -296,9 +328,11 @@ class RecentsFragment(
                             call.type == CallLog.Calls.OUTGOING_TYPE
                         lowerQuery == "rejected" || "blocked".startsWith(lowerQuery) && lowerQuery.length >= 3 ->
                             call.type == CallLog.Calls.REJECTED_TYPE || call.type == CallLog.Calls.BLOCKED_TYPE
+                        lowerQuery == "sim1" || lowerQuery == "sim 1" -> call.simID == 1
+                        lowerQuery == "sim2" || lowerQuery == "sim 2" -> call.simID == 2
                         else -> false
                     }
-                    nameMatch || numberMatch || t9Match || typeMatch
+                    nameMatch || tagMatch || numberMatch || t9Match || typeMatch
                 }
                 .sortedWith(
                     compareByDescending<RecentCall> { it.name.startsWith(fixedText, true) }
@@ -387,7 +421,8 @@ class RecentsFragment(
                     },
                     itemClick = {
                         val recentCall = it as RecentCall
-                        activity?.startCallWithConfirmationCheck(recentCall.phoneNumber, recentCall.name)
+                        (activity as? MainActivity)?.collapseDialpadSheet()
+                        recentsAdapter?.toggleExpanded(recentCall.id)
                     },
                     profileIconClick = {
                         val recentCall = it as RecentCall
@@ -411,10 +446,6 @@ class RecentsFragment(
     private fun refreshCallLog(loadAll: Boolean = false, callback: (() -> Unit)? = null) {
         getRecentCalls(loadAll) {
             allRecentCalls = it
-            if (activeFilterMode == FILTER_RECORDINGS) {
-                callback?.invoke()
-                return@getRecentCalls
-            }
             if (searchQuery.isNullOrEmpty()) {
                 val filtered = getBaseFilteredCalls()
                 activity?.runOnUiThread { gotRecents(filtered) }

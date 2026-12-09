@@ -1,6 +1,7 @@
 package org.fossify.phone.adapters
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.graphics.drawable.Drawable
 import android.provider.CallLog.Calls
 import android.text.SpannableString
@@ -11,6 +12,8 @@ import android.view.Gravity
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
 import androidx.appcompat.widget.PopupMenu
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.SimpleItemAnimator
@@ -63,6 +66,7 @@ import org.fossify.phone.extensions.startAddContactIntent
 import org.fossify.phone.extensions.startCallWithConfirmationCheck
 import org.fossify.phone.extensions.startContactDetailsIntent
 import org.fossify.phone.helpers.CallRecordingsHelper
+import org.fossify.phone.helpers.CallerTagHelper
 import org.fossify.phone.helpers.RecentsHelper
 import org.fossify.phone.helpers.TimedCallRulesHelper
 import org.fossify.phone.helpers.TimedRuleMode
@@ -94,6 +98,12 @@ class RecentCallsAdapter(
     private var phoneNumberUtilInstance: PhoneNumberUtil = PhoneNumberUtil.getInstance()
     private var phoneNumberOfflineGeocoderInstance: PhoneNumberOfflineGeocoder = PhoneNumberOfflineGeocoder.getInstance()
     private val cachedSimColors = HashMap<Pair<Int,Int>, Int>()
+    private var expandedCallId: Int? = null
+
+    fun toggleExpanded(callId: Int) {
+        expandedCallId = if (expandedCallId == callId) null else callId
+        notifyDataSetChanged()
+    }
 
     init {
         initDrawables()
@@ -548,14 +558,17 @@ class RecentCallsAdapter(
                 }
 
                 itemRecentsDateTime.apply {
-                    text = if (refreshItemsListener == null) {
-                        call.startTS.formatDateOrTime(context, hideTimeOnOtherDays = false, showCurrentYear = false, hideTodaysDate = false)
-                    } else {
-                        call.startTS.formatTime(activity)
+                    val now = DateTime.now()
+                    val callDayCode = call.startTS.getDayCode()
+                    val timePart = call.startTS.formatTime(activity)
+                    text = when (callDayCode) {
+                        now.millis.getDayCode() -> "${activity.getString(R.string.today)}, $timePart"
+                        now.minusDays(1).millis.getDayCode() -> "${activity.getString(R.string.yesterday)}, $timePart"
+                        else -> call.startTS.formatDateOrTime(context, hideTimeOnOtherDays = false, showCurrentYear = false, hideTodaysDate = false)
                     }
 
                     setTextColor(if (call.type == Calls.MISSED_TYPE) missedCallColor else secondaryTextColor)
-                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.8f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.78f)
                 }
 
                 itemRecentsDateTimeDurationSeparator.apply {
@@ -602,13 +615,63 @@ class RecentCallsAdapter(
                     )
                 }
 
-                itemRecentsSimImage.beVisibleIf(areMultipleSIMsAvailable && call.simID != -1)
-                itemRecentsSimId.beVisibleIf(areMultipleSIMsAvailable && call.simID != -1)
-                if (areMultipleSIMsAvailable && call.simID != -1) {
-                    val simColor = getAdjustedSimColor(call.simColor)
-                    itemRecentsSimImage.applyColorFilter(simColor)
-                    itemRecentsSimId.setTextColor(simColor.getContrastColor())
-                    itemRecentsSimId.text = call.simID.toString()
+                itemRecentsSimImage.beVisibleIf(false)
+                itemRecentsSimId.beVisibleIf(false)
+                val showSimBadge = call.simID > 0
+                itemRecentsSimLabel.beVisibleIf(showSimBadge)
+                if (showSimBadge) {
+                    itemRecentsSimLabel.text = "SIM${call.simID}"
+                }
+
+                // Show active temporary tag or timed Ignore/Block status badge
+                val activeTag = CallerTagHelper.getActiveTag(activity, call.phoneNumber)
+                val activeRule = TimedCallRulesHelper.getActiveRule(activity, call.phoneNumber)
+                val badgeParts = mutableListOf<String>()
+                if (activeTag != null) {
+                    badgeParts.add("🏷 ${activeTag.shortLabel()}")
+                }
+                if (activeRule != null) {
+                    val prefix = if (activeRule.mode == TimedRuleMode.IGNORE) "🔇 Ignored" else "🚫 Blocked"
+                    badgeParts.add("$prefix · ${activeRule.remainingLabel()}")
+                }
+                itemRecentsTagBadge.beVisibleIf(badgeParts.isNotEmpty())
+                if (badgeParts.isNotEmpty()) {
+                    itemRecentsTagBadge.text = badgeParts.joinToString("  •  ")
+                }
+
+                // Samsung-style inline expandable panel
+                val isExpanded = expandedCallId == call.id && refreshItemsListener != null && !call.isUnknownNumber
+                itemRecentsExpandedPanel.beVisibleIf(isExpanded)
+                if (isExpanded) {
+                    val formattedNum = if (formatPhoneNumbers) call.phoneNumber.formatPhoneNumber() else call.phoneNumber
+                    val simInfo = if (call.simID > 0) "  •  SIM${call.simID}" else ""
+                    val durInfo = if (shouldShowDuration) "  •  ${call.duration.formatSecondsToShortTimeString(activity)}" else ""
+                    itemRecentsExpandedMeta.text = "$formattedNum$simInfo$durInfo"
+
+                    expandedBtnSim1.text = activity.getString(if (areMultipleSIMsAvailable) R.string.sim_1 else R.string.call_label)
+                    expandedBtnSim2.beVisibleIf(areMultipleSIMsAvailable)
+                    expandedBtnSim1.setOnClickListener {
+                        if (areMultipleSIMsAvailable) {
+                            activity.callContactWithSimWithConfirmationCheck(call.phoneNumber, call.name, true)
+                        } else {
+                            activity.startCallWithConfirmationCheck(call.phoneNumber, call.name)
+                        }
+                    }
+                    expandedBtnSim2.setOnClickListener {
+                        activity.callContactWithSimWithConfirmationCheck(call.phoneNumber, call.name, false)
+                    }
+                    expandedBtnSms.setOnClickListener {
+                        activity.launchSendSMSIntent(call.phoneNumber)
+                    }
+                    expandedBtnPlay.text = activity.getString(
+                        if (CallRecordingsHelper.playingUri != null) R.string.stop_label else R.string.play_label
+                    )
+                    expandedBtnPlay.setOnClickListener {
+                        playRecordingForCall(call)
+                    }
+                    expandedBtnTag.setOnClickListener {
+                        showTagCallerDialog(call)
+                    }
                 }
 
                 SimpleContactsHelper(root.context).loadContactImage(call.photoUri, itemRecentsImage, call.name)
@@ -649,6 +712,59 @@ class RecentCallsAdapter(
                     showPopupMenu(overflowMenuAnchor, call)
                 }
             }
+        }
+    }
+
+    private fun showTagCallerDialog(call: RecentCall) {
+        val number = call.phoneNumber
+        val existing = CallerTagHelper.getActiveTag(activity, number)
+
+        val container = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, pad / 2)
+        }
+        val input = EditText(activity).apply {
+            hint = activity.getString(R.string.tag_caller_hint)
+            setText(existing?.tag.orEmpty())
+            setSingleLine(true)
+        }
+        container.addView(input)
+
+        val builder = AlertDialog.Builder(activity)
+            .setTitle(R.string.tag_caller)
+            .setView(container)
+            .setPositiveButton(R.string.ok) { _, _ ->
+                val tagText = input.text.toString().trim()
+                if (tagText.isNotEmpty()) {
+                    pickTagDurationAndSave(number, tagText)
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+
+        if (existing != null) {
+            builder.setNeutralButton(R.string.remove_tag) { _, _ ->
+                CallerTagHelper.removeTag(activity, number)
+                activity.toast(R.string.tag_removed)
+                notifyDataSetChanged()
+            }
+        }
+        builder.show()
+    }
+
+    private fun pickTagDurationAndSave(number: String, tagText: String) {
+        val durations = listOf(
+            1 to Pair(activity.getString(R.string.duration_24_hours), 24L * 3600_000L),
+            2 to Pair(activity.getString(R.string.duration_7_days), 7L * 24L * 3600_000L),
+            3 to Pair(activity.getString(R.string.duration_30_days), 30L * 24L * 3600_000L),
+            4 to Pair(activity.getString(R.string.duration_forever), 0L)
+        )
+        val items = ArrayList(durations.map { (id, pair) -> RadioItem(id, pair.first) })
+        RadioGroupDialog(activity, items, 2, R.string.tag_caller) { selectedId ->
+            val picked = durations.firstOrNull { it.first == selectedId }?.second ?: return@RadioGroupDialog
+            CallerTagHelper.setTag(activity, number, tagText, picked.second)
+            activity.toast(activity.getString(R.string.tag_saved, tagText))
+            notifyDataSetChanged()
         }
     }
 

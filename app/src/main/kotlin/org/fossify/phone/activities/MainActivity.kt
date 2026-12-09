@@ -3,6 +3,8 @@ package org.fossify.phone.activities
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.res.Configuration
@@ -70,9 +72,7 @@ class MainActivity : SimpleActivity() {
     private var isDialpadSheetVisible = true
     private val dialpadBuffer = StringBuilder()
     private val audioPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            getRecentsFragment()?.onAudioPermissionResult(granted)
-        }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private var storedShowTabs = 0
     private var storedFontSize = 0
     private var storedStartNameWithSurname = false
@@ -244,9 +244,9 @@ class MainActivity : SimpleActivity() {
     private fun refreshMenuItems() {
         val currentFragment = getCurrentFragment()
         binding.mainMenu.requireToolbar().menu.apply {
-            findItem(R.id.clear_call_history).isVisible = currentFragment == getRecentsFragment()
+            findItem(R.id.clear_call_history).isVisible = false
             findItem(R.id.sort).isVisible = currentFragment != getRecentsFragment()
-            findItem(R.id.filter).isVisible = currentFragment != getRecentsFragment()
+            findItem(R.id.filter).isVisible = true
             findItem(R.id.create_new_contact).isVisible = currentFragment == getContactsFragment()
             findItem(R.id.change_view_type).isVisible = currentFragment == getFavoritesFragment()
             findItem(R.id.column_count).isVisible = currentFragment == getFavoritesFragment() && config.viewType == VIEW_TYPE_GRID
@@ -275,7 +275,13 @@ class MainActivity : SimpleActivity() {
                     R.id.clear_call_history -> clearCallHistory()
                     R.id.create_new_contact -> launchCreateNewContactIntent()
                     R.id.sort -> showSortingDialog(showCustomSorting = getCurrentFragment() is FavoritesFragment)
-                    R.id.filter -> showFilterDialog()
+                    R.id.filter -> {
+                        if (getCurrentFragment() == getRecentsFragment()) {
+                            getRecentsFragment()?.showCallLogFilterDialog()
+                        } else {
+                            showFilterDialog()
+                        }
+                    }
                     R.id.more_apps_from_us -> launchMoreAppsFromUsIntent()
                     R.id.settings -> launchSettings()
                     R.id.change_view_type -> changeViewType()
@@ -794,6 +800,35 @@ class MainActivity : SimpleActivity() {
             }
         }
 
+        binding.opDialpadInput.showSoftInputOnFocus = false
+        binding.opDialpadInput.onTextChangeListener { newText ->
+            if (newText != dialpadBuffer.toString()) {
+                dialpadBuffer.clear()
+                dialpadBuffer.append(newText)
+                binding.opAddContactBtn.beVisibleIf(newText.length >= 3)
+                if (newText.isEmpty()) {
+                    getRecentsFragment()?.onSearchClosed()
+                } else {
+                    getRecentsFragment()?.onSearchQueryChanged(newText)
+                }
+            }
+        }
+
+        binding.opDialpadPaste.setOnClickListener {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val clipText = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+            val cleaned = clipText.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+            if (cleaned.isNotEmpty()) {
+                dialpadBuffer.clear()
+                dialpadBuffer.append(cleaned)
+                updateOnePlusDialpadInput()
+            }
+        }
+
+        binding.mainHolder.setOnClickListener {
+            collapseDialpadSheet()
+        }
+
         updateOnePlusDialpadSimButtons()
         styleOnePlusDialpadSheet()
         setDialpadSheetVisible(true)
@@ -842,8 +877,10 @@ class MainActivity : SimpleActivity() {
 
     private fun updateOnePlusDialpadInput() {
         val text = dialpadBuffer.toString()
-        binding.opDialpadInput.text = text
-        binding.opDialpadInput.beVisibleIf(text.isNotEmpty())
+        if (binding.opDialpadInput.text.toString() != text) {
+            binding.opDialpadInput.setText(text)
+            binding.opDialpadInput.setSelection(text.length)
+        }
         binding.opAddContactBtn.beVisibleIf(text.length >= 3)
         if (text.isEmpty()) {
             getRecentsFragment()?.onSearchClosed()
@@ -924,6 +961,7 @@ class MainActivity : SimpleActivity() {
             iosTabRecents.setOnClickListener {
                 switchToTabMask(TAB_CALL_HISTORY)
                 clearMissedCalls()
+                setDialpadSheetVisible(false)
                 updateIosBottomDockState()
             }
 

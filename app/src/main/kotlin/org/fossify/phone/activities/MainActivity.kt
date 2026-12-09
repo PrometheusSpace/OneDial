@@ -448,8 +448,7 @@ class MainActivity : SimpleActivity() {
                     it?.finishActMode()
                 }
                 refreshMenuItems()
-                val onRecents = getCurrentFragment() == getRecentsFragment()
-                setDialpadSheetVisible(onRecents && isDialpadSheetVisible, updatePreference = false)
+                setDialpadSheetVisible(false)
                 updateIosBottomDockState()
             }
         })
@@ -974,7 +973,7 @@ class MainActivity : SimpleActivity() {
         binding.apply {
             iosTabFavorites.setOnClickListener {
                 switchToTabMask(TAB_FAVORITES)
-                setDialpadSheetVisible(false, updatePreference = false)
+                setDialpadSheetVisible(false)
                 updateIosBottomDockState()
             }
 
@@ -987,7 +986,7 @@ class MainActivity : SimpleActivity() {
 
             iosTabContacts.setOnClickListener {
                 switchToTabMask(TAB_CONTACTS)
-                setDialpadSheetVisible(false, updatePreference = false)
+                setDialpadSheetVisible(false)
                 updateIosBottomDockState()
             }
 

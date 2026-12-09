@@ -24,6 +24,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.snackbar.Snackbar
 import me.grantland.widget.AutofitHelper
@@ -89,6 +91,11 @@ class MainActivity : SimpleActivity() {
         setupOptionsMenu()
         refreshMenuItems()
         setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.iosBottomDockHolder))
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainCoordinator) { view, insets ->
+            val topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            view.setPadding(view.paddingLeft, topInset, view.paddingRight, view.paddingBottom)
+            insets
+        }
 
         EventBus.getDefault().register(this)
         launchedDialer = savedInstanceState?.getBoolean(OPEN_DIAL_PAD_AT_LAUNCH) ?: false
@@ -1022,14 +1029,14 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun updateIosBottomDockState(keypadOpenOverride: Boolean? = null) {
-        val activeColor = Color.parseColor("#F2F2F7")
-        val inactiveColor = getColor(R.color.ios_tab_inactive)
+        val activeColor = Color.parseColor("#DCDCE2")
+        val inactiveColor = Color.parseColor("#76767E")
         val currentFragment = getCurrentFragment()
         val keypadOpen = keypadOpenOverride ?: (isDialpadSheetVisible && binding.oneplusDialpadSheet.isVisible())
 
-        val favActive = currentFragment == getFavoritesFragment() && !keypadOpen
-        val recentsActive = currentFragment == getRecentsFragment() && !keypadOpen
-        val contactsActive = currentFragment == getContactsFragment() && !keypadOpen
+        val favActive = currentFragment != null && currentFragment == getFavoritesFragment() && !keypadOpen
+        val recentsActive = currentFragment != null && currentFragment == getRecentsFragment() && !keypadOpen
+        val contactsActive = currentFragment != null && currentFragment == getContactsFragment() && !keypadOpen
 
         binding.apply {
             iosTabFavorites.setBackgroundResource(if (favActive) R.drawable.bg_dock_tab_active else 0)

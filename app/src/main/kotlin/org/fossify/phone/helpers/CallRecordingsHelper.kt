@@ -127,6 +127,68 @@ object CallRecordingsHelper {
         return all.firstOrNull { kotlin.math.abs(it.dateModifiedSec - callStartTsSec) <= 180L }
     }
 
+    fun isPlaying(): Boolean = try {
+        mediaPlayer?.isPlaying == true
+    } catch (_: Exception) {
+        false
+    }
+
+    fun currentPositionMs(): Int = try {
+        mediaPlayer?.currentPosition ?: 0
+    } catch (_: Exception) {
+        0
+    }
+
+    fun durationMs(): Int = try {
+        mediaPlayer?.duration ?: 0
+    } catch (_: Exception) {
+        0
+    }
+
+    fun seekTo(ms: Int) {
+        try {
+            mediaPlayer?.seekTo(ms)
+        } catch (_: Exception) {
+        }
+    }
+
+    fun togglePauseResume(onStateChanged: () -> Unit) {
+        val player = mediaPlayer ?: return
+        try {
+            if (player.isPlaying) {
+                player.pause()
+            } else {
+                player.start()
+            }
+        } catch (_: Exception) {
+        }
+        onStateChanged()
+    }
+
+    fun formatMs(ms: Int): String {
+        val totalSec = (ms / 1000).coerceAtLeast(0)
+        val mins = totalSec / 60
+        val secs = totalSec % 60
+        return String.format(Locale.US, "%02d:%02d", mins, secs)
+    }
+
+    fun findAllRecordingsForCaller(
+        context: Context,
+        phoneNumber: String,
+        contactName: String
+    ): List<CallRecordingItem> {
+        val all = loadCallRecordings(context)
+        if (all.isEmpty()) return emptyList()
+        val targetDigits = phoneNumber.filter { it.isDigit() }.let { if (it.length >= 10) it.takeLast(10) else it }
+        val cleanName = contactName.trim().lowercase(Locale.US)
+        return all.filter { item ->
+            val lower = item.displayName.lowercase(Locale.US)
+            val itemDigits = item.displayName.filter { it.isDigit() }
+            (targetDigits.length >= 7 && itemDigits.contains(targetDigits)) ||
+                (cleanName.length >= 2 && lower.contains(cleanName))
+        }
+    }
+
     fun togglePlayback(context: Context, uri: Uri, onStateChanged: () -> Unit) {
         if (playingUri == uri && mediaPlayer?.isPlaying == true) {
             stopPlayback()

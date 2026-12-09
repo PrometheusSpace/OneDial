@@ -8,6 +8,8 @@ import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.CallLog.Calls
 import androidx.core.content.ContextCompat
 import android.text.SpannableString
@@ -20,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import androidx.appcompat.widget.PopupMenu
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.SimpleItemAnimator
@@ -59,6 +62,7 @@ import org.fossify.commons.models.RadioItem
 import org.fossify.commons.models.contacts.Contact
 import org.fossify.commons.views.MyRecyclerView
 import org.fossify.phone.R
+import org.fossify.phone.activities.CallDetailsActivity
 import org.fossify.phone.activities.MainActivity
 import org.fossify.phone.activities.SimpleActivity
 import org.fossify.phone.databinding.ItemRecentCallBinding
@@ -106,6 +110,9 @@ class RecentCallsAdapter(
     private var phoneNumberOfflineGeocoderInstance: PhoneNumberOfflineGeocoder = PhoneNumberOfflineGeocoder.getInstance()
     private val cachedSimColors = HashMap<Pair<Int,Int>, Int>()
     private var expandedCallId: Int? = null
+    private var playingCallId: Int? = null
+    private val playerHandler = Handler(Looper.getMainLooper())
+    private var activePlayerTicker: Runnable? = null
 
     fun toggleExpanded(callId: Int) {
         expandedCallId = if (expandedCallId == callId) null else callId
@@ -574,40 +581,32 @@ class RecentCallsAdapter(
 
                 itemRecentsName.apply {
                     text = nameToShow
-                    setTextColor(if (call.type == Calls.MISSED_TYPE) missedCallColor else Color.parseColor("#F2F2F7"))
-                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize)
+                    setTextColor(if (call.type == Calls.MISSED_TYPE) missedCallColor else Color.parseColor("#EAEAEF"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 1.08f)
                 }
 
-                val mutedSecondaryColor = Color.parseColor("#8A8A90")
+                val mutedSecondaryColor = Color.parseColor("#6E6E73")
                 itemRecentsDateTime.apply {
                     val now = DateTime.now()
                     val callDayCode = call.startTS.getDayCode()
                     val timePart = call.startTS.formatTime(activity)
                     text = when (callDayCode) {
-                        now.millis.getDayCode() -> "${activity.getString(R.string.today)}, $timePart"
-                        now.minusDays(1).millis.getDayCode() -> "${activity.getString(R.string.yesterday)}, $timePart"
-                        else -> call.startTS.formatDateOrTime(context, hideTimeOnOtherDays = false, showCurrentYear = false, hideTodaysDate = false)
+                        now.millis.getDayCode() -> "${activity.getString(R.string.today)} $timePart"
+                        now.minusDays(1).millis.getDayCode() -> "${activity.getString(R.string.yesterday)} $timePart"
+                        else -> call.startTS.formatDateOrTime(context, hideTimeOnOtherDays = false, showCurrentYear = false, hideTodaysDate = false).replace(",", "")
                     }
 
                     setTextColor(if (call.type == Calls.MISSED_TYPE) missedCallColor else mutedSecondaryColor)
-                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.78f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.68f)
                 }
 
-                itemRecentsDateTimeDurationSeparator.apply {
-                    text = "•"
-                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.78f)
-                    setTextColor(mutedSecondaryColor)
-                    beVisibleIf(shouldShowDuration)
-                }
+                itemRecentsDateTimeDurationSeparator.beVisibleIf(false)
 
                 itemRecentsDuration.apply {
                     text = context.formatSecondsToShortTimeString(call.duration)
                     setTextColor(mutedSecondaryColor)
                     beVisibleIf(shouldShowDuration)
-                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.78f)
-                    if (!showOverflowMenu) {
-                        itemRecentsDuration.setPadding(0, 0, durationPadding, 0)
-                    }
+                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.65f)
                 }
 
                 itemRecentsLocation.apply {
@@ -693,13 +692,65 @@ class RecentCallsAdapter(
                         activity.launchSendSMSIntent(call.phoneNumber)
                     }
                     expandedBtnPlay.text = activity.getString(
-                        if (CallRecordingsHelper.playingUri != null) R.string.stop_label else R.string.play_label
+                        if (playingCallId == call.id && CallRecordingsHelper.playingUri != null) R.string.stop_label else R.string.play_label
                     )
                     expandedBtnPlay.setOnClickListener {
                         playRecordingForCall(call)
                     }
                     expandedBtnTag.setOnClickListener {
                         showTagCallerDialog(call)
+                    }
+
+                    // Samsung-style live inline recording player bar
+                    val showInlinePlayer = playingCallId == call.id && CallRecordingsHelper.playingUri != null
+                    itemRecentsPlayerBar.beVisibleIf(showInlinePlayer)
+                    if (showInlinePlayer) {
+                        fun refreshInlinePlayer() {
+                            if (playingCallId != call.id || CallRecordingsHelper.playingUri == null) {
+                                itemRecentsPlayerBar.beVisibleIf(false)
+                                return
+                            }
+                            val dur = CallRecordingsHelper.durationMs().coerceAtLeast(1)
+                            val pos = CallRecordingsHelper.currentPositionMs().coerceIn(0, dur)
+                            playerSeekbar.max = dur
+                            playerSeekbar.progress = pos
+                            playerTimeCurrent.text = CallRecordingsHelper.formatMs(pos)
+                            playerTimeTotal.text = CallRecordingsHelper.formatMs(dur)
+                            playerBtnToggle.text = if (CallRecordingsHelper.isPlaying()) "⏸" else "▶"
+                        }
+
+                        refreshInlinePlayer()
+                        activePlayerTicker?.let { playerHandler.removeCallbacks(it) }
+                        val ticker = object : Runnable {
+                            override fun run() {
+                                if (playingCallId == call.id && CallRecordingsHelper.playingUri != null) {
+                                    refreshInlinePlayer()
+                                    playerHandler.postDelayed(this, 250L)
+                                }
+                            }
+                        }
+                        activePlayerTicker = ticker
+                        playerHandler.postDelayed(ticker, 250L)
+
+                        playerBtnToggle.setOnClickListener {
+                            CallRecordingsHelper.togglePauseResume { refreshInlinePlayer() }
+                        }
+                        playerBtnClose.setOnClickListener {
+                            CallRecordingsHelper.stopPlayback()
+                            playingCallId = null
+                            activePlayerTicker?.let { t -> playerHandler.removeCallbacks(t) }
+                            notifyDataSetChanged()
+                        }
+                        playerSeekbar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                                if (fromUser) {
+                                    CallRecordingsHelper.seekTo(progress)
+                                    playerTimeCurrent.text = CallRecordingsHelper.formatMs(progress)
+                                }
+                            }
+                            override fun onStartTrackingTouch(sb: SeekBar?) {}
+                            override fun onStopTrackingTouch(sb: SeekBar?) {}
+                        })
                     }
                 }
 
@@ -738,7 +789,15 @@ class RecentCallsAdapter(
                 }
 
                 overflowMenuIcon.setOnClickListener {
+                    if (!call.isUnknownNumber) {
+                        CallDetailsActivity.start(activity, call.phoneNumber, name, call.photoUri)
+                    } else {
+                        showPopupMenu(overflowMenuAnchor, call)
+                    }
+                }
+                overflowMenuIcon.setOnLongClickListener {
                     showPopupMenu(overflowMenuAnchor, call)
+                    true
                 }
             }
         }
@@ -798,10 +857,11 @@ class RecentCallsAdapter(
     }
 
     private fun playRecordingForCall(call: RecentCall) {
-        if (CallRecordingsHelper.playingUri != null) {
+        if (playingCallId == call.id && CallRecordingsHelper.playingUri != null) {
             CallRecordingsHelper.stopPlayback()
+            playingCallId = null
+            activePlayerTicker?.let { playerHandler.removeCallbacks(it) }
             notifyDataSetChanged()
-            activity.toast(R.string.stop_call_recording_playback)
             return
         }
 
@@ -831,15 +891,21 @@ class RecentCallsAdapter(
                 context = activity,
                 phoneNumber = call.phoneNumber,
                 contactName = call.name,
-                callStartTsSec = call.startTS.toLong()
+                callStartTsSec = call.startTS / 1000L
             )
             activity.runOnUiThread {
                 if (recording != null) {
+                    playingCallId = call.id
+                    expandedCallId = call.id
                     CallRecordingsHelper.togglePlayback(activity, recording.uri) {
-                        activity.runOnUiThread { notifyDataSetChanged() }
+                        activity.runOnUiThread {
+                            if (CallRecordingsHelper.playingUri == null) {
+                                playingCallId = null
+                            }
+                            notifyDataSetChanged()
+                        }
                     }
                     notifyDataSetChanged()
-                    activity.toast(activity.getString(R.string.playing_recording, recording.displayName))
                 } else {
                     activity.toast(R.string.no_recording_for_call)
                 }

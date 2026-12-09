@@ -172,6 +172,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".activities.CallDetailsActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
+
         <service
             android:name=".services.CallService"
             android:enabled="true"

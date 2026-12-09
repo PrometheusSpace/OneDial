@@ -5,20 +5,24 @@
     android:id="@+id/item_recents_holder"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
-    android:paddingTop="5dp"
-    android:paddingBottom="5dp">
+    android:foreground="@drawable/selector"
+    android:paddingStart="@dimen/normal_margin"
+    android:paddingTop="6dp"
+    android:paddingEnd="@dimen/small_margin"
+    android:paddingBottom="6dp">
 
     <ImageView
         android:id="@+id/item_recents_image"
         android:layout_width="36dp"
         android:layout_height="36dp"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="@dimen/small_margin"
+        android:layout_marginStart="2dp"
+        android:contentDescription="@null"
         android:padding="2dp"
         android:src="@drawable/ic_person_vector"
-        app:layout_constraintBottom_toBottomOf="@+id/item_recents_date_time"
+        app:layout_constraintBottom_toBottomOf="@+id/item_recents_type"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/item_recents_name" />
 
@@ -27,53 +31,41 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/small_margin"
-        android:layout_marginEnd="@dimen/small_margin"
+        android:layout_marginEnd="8dp"
         android:ellipsize="end"
-        android:focusable="false"
+        android:fontFamily="sans-serif-medium"
         android:maxLines="1"
         android:singleLine="true"
-        android:textAlignment="viewStart"
-        android:textDirection="firstStrongLtr"
-        android:textSize="@dimen/bigger_text_size"
-        app:layout_constraintBottom_toTopOf="@id/item_recents_date_time"
-        app:layout_constraintEnd_toStartOf="@+id/overflow_menu_icon"
+        android:textDirection="ltr"
+        android:textSize="16sp"
+        app:layout_constraintEnd_toStartOf="@+id/item_recents_right_meta"
         app:layout_constraintStart_toEndOf="@+id/item_recents_image"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_chainStyle="packed"
-        tools:text="John Doe" />
+        tools:text="Amba Alok Ji" />
 
     <ImageView
         android:id="@+id/item_recents_sim_image"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginStart="@dimen/tiny_margin"
-        android:alpha="0.6"
-        android:padding="@dimen/tiny_margin"
-        android:src="@drawable/ic_sim_vector"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:contentDescription="@null"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@+id/item_recents_date_time"
-        app:layout_constraintDimensionRatio="1:1"
-        app:layout_constraintStart_toEndOf="@+id/item_recents_image"
-        app:layout_constraintTop_toTopOf="@id/item_recents_date_time" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
         android:id="@+id/item_recents_sim_id"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:gravity="center"
-        android:textColor="@color/md_grey_black"
-        android:textSize="@dimen/small_text_size"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@+id/item_recents_sim_image"
-        app:layout_constraintEnd_toEndOf="@+id/item_recents_sim_image"
-        app:layout_constraintStart_toStartOf="@+id/item_recents_sim_image"
-        app:layout_constraintTop_toTopOf="@+id/item_recents_sim_image" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
         android:id="@+id/item_recents_sim_label"
         android:layout_width="14dp"
         android:layout_height="16dp"
         android:layout_marginStart="@dimen/small_margin"
+        android:layout_marginTop="2dp"
         android:background="@drawable/bg_sim_card_badge"
         android:fontFamily="sans-serif-bold"
         android:gravity="center"
@@ -82,22 +74,22 @@
         android:textColor="#0D0D0F"
         android:textSize="9sp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@+id/item_recents_date_time"
         app:layout_constraintStart_toEndOf="@+id/item_recents_image"
-        app:layout_constraintTop_toTopOf="@+id/item_recents_date_time"
+        app:layout_constraintTop_toBottomOf="@+id/item_recents_name"
         tools:text="1"
         tools:visibility="visible" />
 
     <ImageView
         android:id="@+id/item_recents_type"
-        android:layout_width="15dp"
-        android:layout_height="15dp"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
         android:layout_marginStart="4dp"
+        android:layout_marginTop="3dp"
+        android:contentDescription="@null"
         android:padding="1dp"
         android:src="@drawable/ic_call_missed_vector"
-        app:layout_constraintBottom_toBottomOf="@+id/item_recents_date_time"
         app:layout_constraintStart_toEndOf="@+id/item_recents_sim_label"
-        app:layout_constraintTop_toTopOf="@+id/item_recents_date_time"
+        app:layout_constraintTop_toBottomOf="@+id/item_recents_name"
         tools:tint="@color/color_missed_call" />
 
     <TextView
@@ -112,81 +104,74 @@
         android:textColor="@color/oneplus_red"
         android:textSize="9sp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@+id/item_recents_date_time"
+        app:layout_constraintBottom_toBottomOf="@+id/item_recents_type"
         app:layout_constraintStart_toEndOf="@+id/item_recents_type"
-        app:layout_constraintTop_toTopOf="@+id/item_recents_date_time"
+        app:layout_constraintTop_toTopOf="@+id/item_recents_type"
         tools:text="i"
         tools:visibility="visible" />
 
-    <TextView
-        android:id="@+id/item_recents_date_time"
+    <LinearLayout
+        android:id="@+id/item_recents_right_meta"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
-        android:layout_marginTop="1dp"
-        android:maxLines="1"
-        android:textSize="12sp"
-        app:layout_constraintStart_toEndOf="@+id/item_recents_tag_badge"
-        app:layout_constraintTop_toBottomOf="@id/item_recents_name"
-        tools:text="Today, 04:37 PM"
-        tools:textColor="@color/color_missed_call" />
+        android:layout_marginEnd="2dp"
+        android:gravity="end"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="@+id/item_recents_type"
+        app:layout_constraintEnd_toStartOf="@+id/overflow_menu_icon"
+        app:layout_constraintTop_toTopOf="@+id/item_recents_name">
+
+        <TextView
+            android:id="@+id/item_recents_date_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:maxLines="1"
+            android:textColor="#6E6E73"
+            android:textSize="11sp"
+            tools:text="Today 04:10 pm" />
+
+        <TextView
+            android:id="@+id/item_recents_duration"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:gravity="end"
+            android:maxLines="1"
+            android:textColor="#6E6E73"
+            android:textSize="10.5sp"
+            tools:text="33s" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/item_recents_date_time_duration_separator"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/small_margin"
-        android:alpha="0.6"
-        android:gravity="end"
-        android:textSize="@dimen/normal_text_size"
-        app:layout_constraintBottom_toBottomOf="@id/item_recents_date_time"
-        app:layout_constraintStart_toEndOf="@+id/item_recents_date_time"
-        app:layout_constraintTop_toTopOf="@id/item_recents_date_time"
-        tools:text="•" />
-
-    <TextView
-        android:id="@+id/item_recents_duration"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/small_margin"
-        android:alpha="0.7"
-        android:gravity="end"
-        android:textSize="@dimen/normal_text_size"
-        app:layout_constraintBottom_toBottomOf="@id/item_recents_date_time"
-        app:layout_constraintStart_toEndOf="@id/item_recents_date_time_duration_separator"
-        app:layout_constraintTop_toTopOf="@id/item_recents_date_time"
-        tools:text="2m 17s" />
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
         android:id="@+id/item_recents_location"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginStart="@dimen/normal_margin"
-        android:layout_marginEnd="@dimen/small_margin"
-        android:alpha="0.6"
-        android:ellipsize="end"
-        android:gravity="end"
-        android:maxLines="1"
-        android:textSize="@dimen/normal_text_size"
-        app:layout_constraintBottom_toBottomOf="@id/item_recents_date_time"
-        app:layout_constraintEnd_toStartOf="@+id/overflow_menu_icon"
-        app:layout_constraintStart_toEndOf="@+id/item_recents_duration"
-        app:layout_constraintTop_toTopOf="@id/item_recents_date_time"
-        tools:text="India" />
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <ImageView
         android:id="@+id/overflow_menu_icon"
         style="@style/OverflowMenuIconStyle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:layout_constraintBottom_toBottomOf="@+id/item_recents_date_time"
+        app:layout_constraintBottom_toBottomOf="@+id/item_recents_type"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/item_recents_name" />
 
     <View
         android:id="@+id/overflow_menu_anchor"
         style="@style/OverflowMenuAnchorStyle"
-        app:layout_constraintBottom_toBottomOf="@+id/item_recents_date_time"
+        app:layout_constraintBottom_toBottomOf="@+id/item_recents_type"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/item_recents_name" />
 
@@ -194,33 +179,84 @@
         android:id="@+id/item_recents_expanded_panel"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="12dp"
-        android:layout_marginTop="8dp"
-        android:background="@android:color/transparent"
+        android:layout_marginHorizontal="6dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/bg_inline_expanded_border"
         android:orientation="vertical"
+        android:padding="14dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/item_recents_date_time"
+        app:layout_constraintTop_toBottomOf="@+id/item_recents_type"
         tools:visibility="visible">
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginBottom="8dp"
-            android:background="#16FFFFFF" />
 
         <TextView
             android:id="@+id/item_recents_expanded_meta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="10dp"
             android:ellipsize="end"
             android:maxLines="4"
-            android:textColor="@color/op_text_secondary"
+            android:textColor="#7C7C82"
             android:textSize="12sp"
-            tools:text="+91 99563 20906" />
+            tools:text="+91 99563 20906  •  SIM1  •  33s" />
+
+        <LinearLayout
+            android:id="@+id/item_recents_player_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/player_btn_toggle"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:gravity="center"
+                android:text="⏸"
+                android:textColor="#EAEAEF"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/player_time_current"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="00:00"
+                android:textColor="#9A9AA0"
+                android:textSize="11sp" />
+
+            <SeekBar
+                android:id="@+id/player_seekbar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:progressTint="#60A5FA"
+                android:thumbTint="#60A5FA" />
+
+            <TextView
+                android:id="@+id/player_time_total"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:text="00:40"
+                android:textColor="#9A9AA0"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/player_btn_close"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:gravity="center"
+                android:text="✕"
+                android:textColor="#8A8A90"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -231,7 +267,7 @@
             <TextView
                 android:id="@+id/expanded_btn_sim1"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="42dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_inline_call_pill"
@@ -239,12 +275,12 @@
                 android:gravity="center"
                 android:text="@string/sim_1"
                 android:textColor="#4ADE80"
-                android:textSize="12sp" />
+                android:textSize="12.5sp" />
 
             <TextView
                 android:id="@+id/expanded_btn_sim2"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="42dp"
                 android:layout_marginHorizontal="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_inline_call_pill"
@@ -252,13 +288,13 @@
                 android:gravity="center"
                 android:text="@string/sim_2"
                 android:textColor="#4ADE80"
-                android:textSize="12sp"
+                android:textSize="12.5sp"
                 android:visibility="gone" />
 
             <TextView
                 android:id="@+id/expanded_btn_sms"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="42dp"
                 android:layout_marginHorizontal="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_oneplus_segment_active"
@@ -266,40 +302,34 @@
                 android:gravity="center"
                 android:text="@string/sms_label"
                 android:textColor="#60A5FA"
-                android:textSize="12sp" />
+                android:textSize="12.5sp" />
 
             <TextView
                 android:id="@+id/expanded_btn_play"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="42dp"
                 android:layout_marginHorizontal="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_oneplus_segment_active"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:text="@string/play_label"
-                android:textColor="#E5E5EA"
-                android:textSize="12sp" />
+                android:textColor="#DCDCE2"
+                android:textSize="12.5sp" />
 
             <TextView
                 android:id="@+id/expanded_btn_tag"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="42dp"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_oneplus_segment_active"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:text="@string/tag_label"
-                android:textColor="#D4D4D8"
-                android:textSize="12sp" />
+                android:textColor="#C4C4CA"
+                android:textSize="12.5sp" />
         </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="8dp"
-            android:background="#16FFFFFF" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

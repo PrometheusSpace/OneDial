@@ -36,6 +36,7 @@ import org.fossify.phone.extensions.runAfterAnimations
 import org.fossify.phone.extensions.startAddContactIntent
 import org.fossify.phone.extensions.startCallWithConfirmationCheck
 import org.fossify.phone.extensions.startContactDetailsIntent
+import org.fossify.phone.helpers.CallHistoryArchiveHelper
 import org.fossify.phone.helpers.CallerTagHelper
 import org.fossify.phone.helpers.RecentsHelper
 import org.fossify.phone.interfaces.RefreshItemsListener
@@ -474,6 +475,7 @@ class RecentsFragment(
                     contacts = contacts,
                     privateContacts = privateContacts
                 )
+                CallHistoryArchiveHelper.archiveCalls(context, updatedCalls)
 
                 callback(
                     groupCallsByDate(updatedCalls)

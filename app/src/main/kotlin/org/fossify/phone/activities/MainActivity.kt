@@ -270,7 +270,7 @@ class MainActivity : SimpleActivity() {
                     it?.onSearchQueryChanged("")
                 }
                 hideKeyboard()
-                binding.mainMenu.beGone()
+                beGone()
                 updateIosBottomDockState()
             }
 

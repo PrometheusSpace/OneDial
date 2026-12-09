@@ -554,7 +554,6 @@ class RecentCallsAdapter(
                     text = nameToShow
                     setTextColor(textColor)
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize)
-                    isSelected = true
                 }
 
                 itemRecentsDateTime.apply {
@@ -608,11 +607,7 @@ class RecentCallsAdapter(
                     text = location
                     setTextColor(textColor)
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.8f)
-                    beVisibleIf(
-                        phoneNumber != null
-                                && phoneNumber.countryCodeSource != Phonenumber.PhoneNumber.CountryCodeSource.FROM_DEFAULT_COUNTRY
-                                && (location != locale.displayCountry || matchingContact == null)
-                    )
+                    beVisibleIf(false)
                 }
 
                 itemRecentsSimImage.beVisibleIf(false)
@@ -654,7 +649,7 @@ class RecentCallsAdapter(
                         if (areMultipleSIMsAvailable) {
                             activity.callContactWithSimWithConfirmationCheck(call.phoneNumber, call.name, true)
                         } else {
-                            activity.startCallWithConfirmationCheck(call.phoneNumber, call.name)
+                            (activity as? SimpleActivity)?.startCallWithConfirmationCheck(call.phoneNumber, call.name)
                         }
                     }
                     expandedBtnSim2.setOnClickListener {

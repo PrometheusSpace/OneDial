@@ -378,12 +378,9 @@ class MainActivity : SimpleActivity() {
             updateBottomTabItemColors(inactiveView, false, getDeselectedTabDrawableIds()[index])
         }
 
-        val bottomBarColor = if (binding.oneplusDialpadSheet.isVisible()) {
-            getColor(R.color.op_dialpad_sheet)
-        } else {
-            getBottomNavigationBackgroundColor()
-        }
+        val bottomBarColor = getBottomNavigationBackgroundColor()
         binding.mainTabsHolder.setBackgroundColor(bottomBarColor)
+        binding.mainTabsHolder.beGone()
     }
 
     private fun getInactiveTabIndexes(activeIndex: Int) = (0 until binding.mainTabsHolder.tabCount).filter { it != activeIndex }
@@ -508,7 +505,7 @@ class MainActivity : SimpleActivity() {
             }
         )
 
-        binding.mainTabsHolder.beGoneIf(binding.mainTabsHolder.tabCount == 1)
+        binding.mainTabsHolder.beGone()
         storedShowTabs = config.showTabs
         storedStartNameWithSurname = config.startNameWithSurname
     }

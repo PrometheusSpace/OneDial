@@ -237,7 +237,8 @@
                 android:elevation="8dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="6dp">
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="4dp">
 
                 <LinearLayout
                     android:id="@+id/ios_tab_favorites"

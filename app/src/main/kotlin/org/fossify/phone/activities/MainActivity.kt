@@ -1023,7 +1023,7 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun updateIosBottomDockState(keypadOpenOverride: Boolean? = null) {
-        val activeColor = getColor(R.color.oneplus_red)
+        val activeColor = Color.parseColor("#F2F2F7")
         val inactiveColor = getColor(R.color.ios_tab_inactive)
         val currentFragment = getCurrentFragment()
         val keypadOpen = keypadOpenOverride ?: (isDialpadSheetVisible && binding.oneplusDialpadSheet.isVisible())
@@ -1033,22 +1033,26 @@ class MainActivity : SimpleActivity() {
         val contactsActive = currentFragment == getContactsFragment() && !keypadOpen
 
         binding.apply {
+            iosTabFavorites.setBackgroundResource(if (favActive) R.drawable.bg_dock_tab_active else 0)
             iosTabFavoritesIcon.setImageResource(if (favActive) R.drawable.ic_star_vector else R.drawable.ic_star_outline_vector)
             iosTabFavoritesIcon.applyColorFilter(if (favActive) activeColor else inactiveColor)
             iosTabFavoritesLabel.setTextColor(if (favActive) activeColor else inactiveColor)
 
+            iosTabRecents.setBackgroundResource(if (recentsActive) R.drawable.bg_dock_tab_active else 0)
             iosTabRecentsIcon.setImageResource(if (recentsActive) R.drawable.ic_clock_filled_vector else R.drawable.ic_clock_vector)
             iosTabRecentsIcon.applyColorFilter(if (recentsActive) activeColor else inactiveColor)
             iosTabRecentsLabel.setTextColor(if (recentsActive) activeColor else inactiveColor)
 
+            iosTabContacts.setBackgroundResource(if (contactsActive) R.drawable.bg_dock_tab_active else 0)
             iosTabContactsIcon.setImageResource(if (contactsActive) R.drawable.ic_person_vector else R.drawable.ic_person_outline_vector)
             iosTabContactsIcon.applyColorFilter(if (contactsActive) activeColor else inactiveColor)
             iosTabContactsLabel.setTextColor(if (contactsActive) activeColor else inactiveColor)
 
+            iosTabKeypad.setBackgroundResource(if (keypadOpen) R.drawable.bg_dock_tab_active else 0)
             iosTabKeypadIcon.applyColorFilter(if (keypadOpen) activeColor else inactiveColor)
             iosTabKeypadLabel.setTextColor(if (keypadOpen) activeColor else inactiveColor)
 
-            iosTabSearch.applyColorFilter(if (mainMenu.isVisible()) activeColor else Color.WHITE)
+            iosTabSearch.applyColorFilter(if (mainMenu.isVisible()) activeColor else inactiveColor)
         }
     }
 

@@ -574,7 +574,7 @@ class RecentCallsAdapter(
 
                 itemRecentsName.apply {
                     text = nameToShow
-                    setTextColor(textColor)
+                    setTextColor(if (call.type == Calls.MISSED_TYPE) missedCallColor else Color.parseColor("#F2F2F7"))
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize)
                 }
 

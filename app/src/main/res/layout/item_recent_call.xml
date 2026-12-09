@@ -71,15 +71,15 @@
 
     <TextView
         android:id="@+id/item_recents_sim_label"
-        android:layout_width="15dp"
-        android:layout_height="17dp"
+        android:layout_width="14dp"
+        android:layout_height="16dp"
         android:layout_marginStart="@dimen/small_margin"
         android:background="@drawable/bg_sim_card_badge"
-        android:fontFamily="sans-serif-medium"
+        android:fontFamily="sans-serif-bold"
         android:gravity="center"
         android:includeFontPadding="false"
         android:paddingTop="1dp"
-        android:textColor="#CCFFFFFF"
+        android:textColor="#0D0D0F"
         android:textSize="9sp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@+id/item_recents_date_time"
@@ -209,7 +209,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginBottom="8dp"
-            android:background="#1FFFFFFF" />
+            android:background="#16FFFFFF" />
 
         <TextView
             android:id="@+id/item_recents_expanded_meta"
@@ -234,11 +234,11 @@
                 android:layout_height="36dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_oneplus_sim_call_pill"
+                android:background="@drawable/bg_inline_call_pill"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:text="@string/sim_1"
-                android:textColor="@android:color/white"
+                android:textColor="#4ADE80"
                 android:textSize="12sp" />
 
             <TextView
@@ -247,11 +247,11 @@
                 android:layout_height="36dp"
                 android:layout_marginHorizontal="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_oneplus_sim_call_pill"
+                android:background="@drawable/bg_inline_call_pill"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:text="@string/sim_2"
-                android:textColor="@android:color/white"
+                android:textColor="#4ADE80"
                 android:textSize="12sp"
                 android:visibility="gone" />
 
@@ -265,7 +265,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:text="@string/sms_label"
-                android:textColor="@android:color/white"
+                android:textColor="#60A5FA"
                 android:textSize="12sp" />
 
             <TextView
@@ -278,7 +278,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:text="@string/play_label"
-                android:textColor="@android:color/white"
+                android:textColor="#E5E5EA"
                 android:textSize="12sp" />
 
             <TextView
@@ -291,7 +291,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:text="@string/tag_label"
-                android:textColor="@android:color/white"
+                android:textColor="#D4D4D8"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -299,7 +299,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginTop="8dp"
-            android:background="#1FFFFFFF" />
+            android:background="#16FFFFFF" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

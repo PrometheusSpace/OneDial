@@ -578,6 +578,7 @@ class RecentCallsAdapter(
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize)
                 }
 
+                val mutedSecondaryColor = Color.parseColor("#8A8A90")
                 itemRecentsDateTime.apply {
                     val now = DateTime.now()
                     val callDayCode = call.startTS.getDayCode()
@@ -588,22 +589,22 @@ class RecentCallsAdapter(
                         else -> call.startTS.formatDateOrTime(context, hideTimeOnOtherDays = false, showCurrentYear = false, hideTodaysDate = false)
                     }
 
-                    setTextColor(if (call.type == Calls.MISSED_TYPE) missedCallColor else secondaryTextColor)
+                    setTextColor(if (call.type == Calls.MISSED_TYPE) missedCallColor else mutedSecondaryColor)
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.78f)
                 }
 
                 itemRecentsDateTimeDurationSeparator.apply {
                     text = "•"
-                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.8f)
-                    setTextColor(textColor)
+                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.78f)
+                    setTextColor(mutedSecondaryColor)
                     beVisibleIf(shouldShowDuration)
                 }
 
                 itemRecentsDuration.apply {
                     text = context.formatSecondsToShortTimeString(call.duration)
-                    setTextColor(textColor)
+                    setTextColor(mutedSecondaryColor)
                     beVisibleIf(shouldShowDuration)
-                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.8f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.78f)
                     if (!showOverflowMenu) {
                         itemRecentsDuration.setPadding(0, 0, durationPadding, 0)
                     }
@@ -733,7 +734,7 @@ class RecentCallsAdapter(
                 overflowMenuIcon.beVisibleIf(showOverflowMenu)
                 overflowMenuIcon.drawable.apply {
                     mutate()
-                    setTint(activity.getProperTextColor())
+                    setTint(mutedSecondaryColor)
                 }
 
                 overflowMenuIcon.setOnClickListener {

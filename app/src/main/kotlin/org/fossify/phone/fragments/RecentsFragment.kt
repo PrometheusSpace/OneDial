@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.CallLog
 import android.util.AttributeSet
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.RecyclerView
 import org.fossify.commons.extensions.baseConfig
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beGoneIf
@@ -103,6 +104,17 @@ class RecentsFragment(
                 loadAndShowRecordings()
             }
         }
+
+        val collapseOnScroll = object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy > 12) {
+                    (activity as? MainActivity)?.collapseDialpadSheet()
+                }
+            }
+        }
+        binding.recentsList.addOnScrollListener(collapseOnScroll)
+        binding.recentsRecordingsList.addOnScrollListener(collapseOnScroll)
+
         updateFilterPillUI()
     }
 
@@ -258,26 +270,77 @@ class RecentsFragment(
     @Suppress("UNCHECKED_CAST")
     private fun updateSearchResult() {
         ensureBackgroundThread {
-            val fixedText = searchQuery!!.trim().replace("\\s+".toRegex(), " ")
+            val rawQuery = searchQuery.orEmpty().trim()
+            val fixedText = rawQuery.replace("\\s+".toRegex(), " ")
+            val lowerQuery = fixedText.lowercase()
+            val digitsOnly = fixedText.filter { it.isDigit() }
+
             val recentCalls = allRecentCalls
                 .filterIsInstance<RecentCall>()
-                .filter {
-                    (activeFilterMode != FILTER_MISSED || it.type == CallLog.Calls.MISSED_TYPE) &&
-                        (it.name.contains(fixedText, true) || it.doesContainPhoneNumber(fixedText))
+                .filter { call ->
+                    if (activeFilterMode == FILTER_MISSED && call.type != CallLog.Calls.MISSED_TYPE) {
+                        return@filter false
+                    }
+                    if (fixedText.isEmpty()) return@filter true
+
+                    val nameMatch = call.name.contains(fixedText, true)
+                    val numberMatch = call.doesContainPhoneNumber(fixedText) ||
+                        (digitsOnly.isNotEmpty() && call.phoneNumber.filter { it.isDigit() }.contains(digitsOnly))
+                    val t9Match = digitsOnly.length >= 2 && matchesT9(call.name, digitsOnly)
+                    val typeMatch = when {
+                        lowerQuery == "missed" || "missed".startsWith(lowerQuery) && lowerQuery.length >= 3 ->
+                            call.type == CallLog.Calls.MISSED_TYPE
+                        lowerQuery == "incoming" || "incoming".startsWith(lowerQuery) && lowerQuery.length >= 3 ->
+                            call.type == CallLog.Calls.INCOMING_TYPE
+                        lowerQuery == "outgoing" || "outgoing".startsWith(lowerQuery) && lowerQuery.length >= 3 ->
+                            call.type == CallLog.Calls.OUTGOING_TYPE
+                        lowerQuery == "rejected" || "blocked".startsWith(lowerQuery) && lowerQuery.length >= 3 ->
+                            call.type == CallLog.Calls.REJECTED_TYPE || call.type == CallLog.Calls.BLOCKED_TYPE
+                        else -> false
+                    }
+                    nameMatch || numberMatch || t9Match || typeMatch
                 }
                 .sortedWith(
-                    compareByDescending<RecentCall> { it.dayCode }
-                        .thenByDescending { it.name.startsWith(fixedText, true) }
+                    compareByDescending<RecentCall> { it.name.startsWith(fixedText, true) }
+                        .thenByDescending { digitsOnly.isNotEmpty() && it.phoneNumber.filter { c -> c.isDigit() }.startsWith(digitsOnly) }
+                        .thenByDescending { it.dayCode }
                         .thenByDescending { it.startTS }
                 )
 
             prepareCallLog(recentCalls) {
                 activity?.runOnUiThread {
                     showOrHidePlaceholder(recentCalls.isEmpty())
+                    binding.recentsList.beGoneIf(recentCalls.isEmpty())
                     recentsAdapter?.updateItems(it, fixedText)
                 }
             }
         }
+    }
+
+    private fun matchesT9(name: String, digitsQuery: String): Boolean {
+        if (name.isBlank() || digitsQuery.isEmpty()) return false
+        val t9 = buildString(name.length) {
+            for (ch in name.lowercase()) {
+                when (ch) {
+                    in 'a'..'c' -> append('2')
+                    in 'd'..'f' -> append('3')
+                    in 'g'..'i' -> append('4')
+                    in 'j'..'l' -> append('5')
+                    in 'm'..'o' -> append('6')
+                    in 'p'..'s' -> append('7')
+                    in 't'..'v' -> append('8')
+                    in 'w'..'z' -> append('9')
+                    in '0'..'9' -> append(ch)
+                    ' ' -> append(' ')
+                }
+            }
+        }
+        val compact = t9.replace(" ", "")
+        if (compact.contains(digitsQuery)) return true
+        // Also match initials / word starts (e.g., "26" matches "Aditya Bansal")
+        val words = t9.split(' ').filter { it.isNotEmpty() }
+        val initials = words.map { it.first() }.joinToString("")
+        return initials.contains(digitsQuery) || words.any { it.startsWith(digitsQuery) }
     }
 
     private fun requestCallLogPermission() {

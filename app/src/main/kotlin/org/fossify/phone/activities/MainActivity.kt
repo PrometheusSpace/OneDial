@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.provider.Settings
+import android.view.MotionEvent
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -722,8 +723,35 @@ class MainActivity : SimpleActivity() {
             }
         }
 
-        binding.opDialpadHandle.setOnClickListener {
-            setDialpadSheetVisible(false)
+        var handleDownY = 0f
+        var handleMoved = false
+        binding.opDialpadHandleZone.setOnTouchListener { _, event ->
+            val sheet = binding.oneplusDialpadSheet
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    handleDownY = event.rawY
+                    handleMoved = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dy = (event.rawY - handleDownY).coerceAtLeast(0f)
+                    if (dy > 12f) {
+                        handleMoved = true
+                        sheet.translationY = dy
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val dy = event.rawY - handleDownY
+                    if (!handleMoved || dy > 70f) {
+                        setDialpadSheetVisible(false)
+                    } else {
+                        sheet.animate().translationY(0f).setDuration(140L).start()
+                    }
+                    true
+                }
+                else -> false
+            }
         }
 
         binding.opDialpadHide.setOnClickListener {
@@ -836,12 +864,48 @@ class MainActivity : SimpleActivity() {
         }
     }
 
+    fun collapseDialpadSheet() {
+        if (binding.oneplusDialpadSheet.isVisible()) {
+            setDialpadSheetVisible(false)
+        }
+    }
+
     private fun setDialpadSheetVisible(visible: Boolean, updatePreference: Boolean = true) {
         if (updatePreference) {
             isDialpadSheetVisible = visible
         }
-        binding.oneplusDialpadSheet.beVisibleIf(visible)
-        binding.mainDialpadButton.beVisibleIf(!visible)
+        val sheet = binding.oneplusDialpadSheet
+        sheet.animate().cancel()
+        if (visible) {
+            binding.mainDialpadButton.beVisibleIf(false)
+            if (!sheet.isVisible()) {
+                sheet.beVisible()
+                sheet.post {
+                    val h = if (sheet.height > 0) sheet.height.toFloat() else 600f
+                    sheet.translationY = h
+                    sheet.animate().translationY(0f).setDuration(180L).start()
+                }
+            } else {
+                sheet.animate().translationY(0f).setDuration(150L).start()
+            }
+        } else {
+            if (sheet.isVisible()) {
+                val h = if (sheet.height > 0) sheet.height.toFloat() else 600f
+                sheet.animate()
+                    .translationY(h)
+                    .setDuration(180L)
+                    .withEndAction {
+                        sheet.beGone()
+                        sheet.translationY = 0f
+                        binding.mainDialpadButton.beVisibleIf(true)
+                    }
+                    .start()
+            } else {
+                sheet.beGone()
+                sheet.translationY = 0f
+                binding.mainDialpadButton.beVisibleIf(true)
+            }
+        }
         val bottomBarColor = if (visible) {
             getColor(R.color.op_dialpad_sheet)
         } else {

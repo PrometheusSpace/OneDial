@@ -21,6 +21,7 @@ import com.google.i18n.phonenumbers.Phonenumber
 import com.google.i18n.phonenumbers.geocoding.PhoneNumberOfflineGeocoder
 import org.fossify.commons.adapters.MyRecyclerViewListAdapter
 import org.fossify.commons.dialogs.ConfirmationDialog
+import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.addBlockedNumber
 import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.adjustForContrast
@@ -39,10 +40,13 @@ import org.fossify.commons.extensions.getTextSize
 import org.fossify.commons.extensions.highlightTextPart
 import org.fossify.commons.extensions.launchSendSMSIntent
 import org.fossify.commons.extensions.setupViewBackground
+import org.fossify.commons.extensions.toast
 import org.fossify.commons.helpers.PERMISSION_WRITE_CALL_LOG
 import org.fossify.commons.helpers.SimpleContactsHelper
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.helpers.isNougatPlus
+import org.fossify.commons.helpers.isQPlus
+import org.fossify.commons.models.RadioItem
 import org.fossify.commons.models.contacts.Contact
 import org.fossify.commons.views.MyRecyclerView
 import org.fossify.phone.R
@@ -59,6 +63,8 @@ import org.fossify.phone.extensions.startAddContactIntent
 import org.fossify.phone.extensions.startCallWithConfirmationCheck
 import org.fossify.phone.extensions.startContactDetailsIntent
 import org.fossify.phone.helpers.RecentsHelper
+import org.fossify.phone.helpers.TimedCallRulesHelper
+import org.fossify.phone.helpers.TimedRuleMode
 import org.fossify.phone.interfaces.RefreshItemsListener
 import org.fossify.phone.models.CallLogItem
 import org.fossify.phone.models.RecentCall
@@ -369,6 +375,23 @@ class RecentCallsAdapter(
                 findItem(R.id.cab_show_call_details).isVisible = !call.isUnknownNumber
                 findItem(R.id.cab_block_number).title = activity.getString(R.string.block_number)
                 findItem(R.id.cab_block_number).isVisible = isNougatPlus() && !call.isUnknownNumber
+                val activeRule = TimedCallRulesHelper.getActiveRule(activity, call.phoneNumber)
+                findItem(R.id.cab_timed_ignore).apply {
+                    isVisible = isQPlus() && !call.isUnknownNumber
+                    title = if (activeRule?.mode == TimedRuleMode.IGNORE) {
+                        activity.getString(R.string.remove_ignore_rule, activeRule.remainingLabel())
+                    } else {
+                        activity.getString(R.string.ignore_for_duration)
+                    }
+                }
+                findItem(R.id.cab_timed_block).apply {
+                    isVisible = isQPlus() && !call.isUnknownNumber
+                    title = if (activeRule?.mode == TimedRuleMode.BLOCK) {
+                        activity.getString(R.string.remove_block_rule, activeRule.remainingLabel())
+                    } else {
+                        activity.getString(R.string.block_for_duration)
+                    }
+                }
                 findItem(R.id.cab_remove_default_sim).isVisible = (activity.config.getCustomSIM(selectedNumber) ?: "") != "" && !call.isUnknownNumber
             }
 
@@ -415,6 +438,14 @@ class RecentCallsAdapter(
                         executeItemMenuOperation(callId) {
                             showCallDetails()
                         }
+                    }
+
+                    R.id.cab_timed_ignore -> {
+                        handleTimedRuleClick(call, TimedRuleMode.IGNORE)
+                    }
+
+                    R.id.cab_timed_block -> {
+                        handleTimedRuleClick(call, TimedRuleMode.BLOCK)
                     }
 
                     R.id.cab_block_number -> {
@@ -605,6 +636,41 @@ class RecentCallsAdapter(
                     showPopupMenu(overflowMenuAnchor, call)
                 }
             }
+        }
+    }
+
+    private fun handleTimedRuleClick(call: RecentCall, mode: TimedRuleMode) {
+        val number = call.phoneNumber
+        val label = call.name.ifEmpty { number }
+        val existing = TimedCallRulesHelper.getActiveRule(activity, number)
+        if (existing != null && existing.mode == mode) {
+            TimedCallRulesHelper.removeRule(activity, number)
+            activity.toast(activity.getString(R.string.timed_rule_removed, label))
+            notifyDataSetChanged()
+            return
+        }
+
+        val durations = listOf(
+            1 to Pair(activity.getString(R.string.duration_1_hour), 1L * 3600_000L),
+            2 to Pair(activity.getString(R.string.duration_4_hours), 4L * 3600_000L),
+            3 to Pair(activity.getString(R.string.duration_12_hours), 12L * 3600_000L),
+            4 to Pair(activity.getString(R.string.duration_24_hours), 24L * 3600_000L),
+            5 to Pair(activity.getString(R.string.duration_3_days), 3L * 24L * 3600_000L),
+            6 to Pair(activity.getString(R.string.duration_7_days), 7L * 24L * 3600_000L),
+            7 to Pair(activity.getString(R.string.duration_forever), 0L)
+        )
+        val radioItems = ArrayList(durations.map { (id, pair) -> RadioItem(id, pair.first) })
+        val titleId = if (mode == TimedRuleMode.IGNORE) R.string.ignore_for_duration else R.string.block_for_duration
+
+        RadioGroupDialog(activity, radioItems, 1, titleId) { selectedId ->
+            val picked = durations.firstOrNull { it.first == selectedId }?.second ?: return@RadioGroupDialog
+            TimedCallRulesHelper.setRule(activity, number, mode, picked.second)
+            if (isQPlus()) {
+                activity.setDefaultCallerIdApp()
+            }
+            val msgRes = if (mode == TimedRuleMode.IGNORE) R.string.timed_ignore_set else R.string.timed_block_set
+            activity.toast(activity.getString(msgRes, label, picked.first))
+            notifyDataSetChanged()
         }
     }
 

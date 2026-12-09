@@ -83,6 +83,20 @@
     <string name="sim_2">SIM2</string>
     <string name="call_label">Call</string>
     <string name="add_number">+ Add Number</string>
+    <string name="ignore_for_duration">Ignore (no ring) for…</string>
+    <string name="block_for_duration">Block for…</string>
+    <string name="remove_ignore_rule">Stop ignoring (%s)</string>
+    <string name="remove_block_rule">Stop blocking (%s)</string>
+    <string name="duration_1_hour">1 hour</string>
+    <string name="duration_4_hours">4 hours</string>
+    <string name="duration_12_hours">12 hours</string>
+    <string name="duration_24_hours">24 hours</string>
+    <string name="duration_3_days">3 days</string>
+    <string name="duration_7_days">7 days</string>
+    <string name="duration_forever">Forever</string>
+    <string name="timed_ignore_set">Ignoring %1$s (%2$s) — no ring, still logged</string>
+    <string name="timed_block_set">Blocking %1$s (%2$s) — still logged</string>
+    <string name="timed_rule_removed">Removed rule for %s</string>
 
     <!-- Speed dial -->
     <string name="speed_dial">Speed dial</string>

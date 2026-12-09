@@ -35,6 +35,12 @@
         android:id="@+id/cab_remove_default_sim"
         android:title="@string/unset_default_sim" />
     <item
+        android:id="@+id/cab_timed_ignore"
+        android:title="@string/ignore_for_duration" />
+    <item
+        android:id="@+id/cab_timed_block"
+        android:title="@string/block_for_duration" />
+    <item
         android:id="@+id/cab_block_number"
         android:icon="@drawable/ic_minus_circle_vector"
         android:title="@string/block_number" />

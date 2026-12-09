@@ -8,19 +8,22 @@
     android:layout_alignParentBottom="true"
     android:focusableInTouchMode="true"
     android:layoutDirection="ltr"
-    android:paddingStart="@dimen/medium_margin"
-    android:paddingTop="@dimen/medium_margin"
-    android:paddingEnd="@dimen/medium_margin"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="4dp"
     tools:ignore="HardcodedText">
 
+    <!-- Row 1: 1 2 3 -->
     <RelativeLayout
         android:id="@+id/dialpad_1_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:contentDescription="@string/one"
+        android:gravity="center"
         app:layout_constraintBottom_toBottomOf="@+id/dialpad_2_holder"
         app:layout_constraintEnd_toStartOf="@+id/dialpad_2_holder"
+        app:layout_constraintHorizontal_chainStyle="spread"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/dialpad_2_holder">
 
@@ -29,18 +32,17 @@
             style="@style/DialpadNumberStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentTop="true"
             android:text="1" />
-
     </RelativeLayout>
 
     <RelativeLayout
         android:id="@+id/dialpad_2_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/medium_margin"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
+        android:layout_marginBottom="10dp"
         android:contentDescription="@string/two"
+        android:gravity="center"
         app:layout_constraintBottom_toTopOf="@+id/dialpad_5_holder"
         app:layout_constraintEnd_toStartOf="@+id/dialpad_3_holder"
         app:layout_constraintStart_toEndOf="@+id/dialpad_1_holder">
@@ -58,16 +60,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_below="@+id/dialpad_2"
-            android:layout_marginBottom="@dimen/small_margin"
             android:text="ABC" />
     </RelativeLayout>
 
     <RelativeLayout
         android:id="@+id/dialpad_3_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:contentDescription="@string/three"
+        android:gravity="center"
         app:layout_constraintBottom_toBottomOf="@+id/dialpad_2_holder"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/dialpad_2_holder"
@@ -89,14 +91,17 @@
             android:text="DEF" />
     </RelativeLayout>
 
+    <!-- Row 2: 4 5 6 -->
     <RelativeLayout
         android:id="@+id/dialpad_4_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:contentDescription="@string/four"
+        android:gravity="center"
         app:layout_constraintBottom_toBottomOf="@+id/dialpad_5_holder"
         app:layout_constraintEnd_toStartOf="@+id/dialpad_5_holder"
+        app:layout_constraintHorizontal_chainStyle="spread"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/dialpad_5_holder">
 
@@ -119,10 +124,11 @@
     <RelativeLayout
         android:id="@+id/dialpad_5_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/medium_margin"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
+        android:layout_marginBottom="10dp"
         android:contentDescription="@string/five"
+        android:gravity="center"
         app:layout_constraintBottom_toTopOf="@+id/dialpad_8_holder"
         app:layout_constraintEnd_toStartOf="@+id/dialpad_6_holder"
         app:layout_constraintStart_toEndOf="@+id/dialpad_4_holder">
@@ -140,16 +146,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_below="@+id/dialpad_5"
-            android:layout_marginBottom="@dimen/small_margin"
             android:text="JKL" />
     </RelativeLayout>
 
     <RelativeLayout
         android:id="@+id/dialpad_6_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:contentDescription="@string/six"
+        android:gravity="center"
         app:layout_constraintBottom_toBottomOf="@+id/dialpad_5_holder"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/dialpad_5_holder"
@@ -171,14 +177,17 @@
             android:text="MNO" />
     </RelativeLayout>
 
+    <!-- Row 3: 7 8 9 -->
     <RelativeLayout
         android:id="@+id/dialpad_7_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:contentDescription="@string/seven"
+        android:gravity="center"
         app:layout_constraintBottom_toBottomOf="@+id/dialpad_8_holder"
         app:layout_constraintEnd_toStartOf="@+id/dialpad_8_holder"
+        app:layout_constraintHorizontal_chainStyle="spread"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/dialpad_8_holder">
 
@@ -201,10 +210,11 @@
     <RelativeLayout
         android:id="@+id/dialpad_8_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/medium_margin"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
+        android:layout_marginBottom="10dp"
         android:contentDescription="@string/eight"
+        android:gravity="center"
         app:layout_constraintBottom_toTopOf="@+id/dialpad_0_holder"
         app:layout_constraintEnd_toStartOf="@+id/dialpad_9_holder"
         app:layout_constraintStart_toEndOf="@+id/dialpad_7_holder">
@@ -222,16 +232,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_below="@+id/dialpad_8"
-            android:layout_marginBottom="@dimen/small_margin"
             android:text="TUV" />
     </RelativeLayout>
 
     <RelativeLayout
         android:id="@+id/dialpad_9_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:contentDescription="@string/nine"
+        android:gravity="center"
         app:layout_constraintBottom_toBottomOf="@+id/dialpad_8_holder"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/dialpad_8_holder"
@@ -253,14 +263,17 @@
             android:text="WXYZ" />
     </RelativeLayout>
 
+    <!-- Row 4: * 0 # -->
     <RelativeLayout
         android:id="@+id/dialpad_asterisk_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:contentDescription="@string/asterisk"
+        android:gravity="center"
         app:layout_constraintBottom_toBottomOf="@+id/dialpad_0_holder"
         app:layout_constraintEnd_toStartOf="@+id/dialpad_0_holder"
+        app:layout_constraintHorizontal_chainStyle="spread"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/dialpad_0_holder">
 
@@ -276,10 +289,11 @@
     <RelativeLayout
         android:id="@+id/dialpad_0_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/medium_margin"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
+        android:layout_marginBottom="4dp"
         android:contentDescription="@string/zero"
+        android:gravity="center"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/dialpad_hashtag_holder"
         app:layout_constraintStart_toEndOf="@+id/dialpad_asterisk_holder">
@@ -297,17 +311,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_below="@+id/dialpad_0"
-            android:layout_marginBottom="@dimen/small_margin"
             android:text="+" />
-
     </RelativeLayout>
 
     <RelativeLayout
         android:id="@+id/dialpad_plus_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:contentDescription="@string/zero"
+        android:gravity="center"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@+id/dialpad_0_holder"
         app:layout_constraintEnd_toStartOf="@+id/dialpad_hashtag_holder"
@@ -321,15 +334,15 @@
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
             android:text="+" />
-
     </RelativeLayout>
 
     <RelativeLayout
         android:id="@+id/dialpad_hashtag_holder"
         style="@style/DialpadButtonStyle"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:contentDescription="@string/hashtag"
+        android:gravity="center"
         app:layout_constraintBottom_toBottomOf="@+id/dialpad_0_holder"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/dialpad_0_holder"
@@ -342,6 +355,5 @@
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
             android:text="#" />
-
     </RelativeLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -22,6 +22,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.i18n.phonenumbers.PhoneNumberUtil
+import com.google.i18n.phonenumbers.geocoding.PhoneNumberOfflineGeocoder
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.addBlockedNumber
 import org.fossify.commons.extensions.beVisibleIf
@@ -76,6 +78,9 @@ class CallDetailsActivity : SimpleActivity() {
     private var photoUri: String = ""
     private var matchedContact: Contact? = null
     private var pendingRecordingPlay: (() -> Unit)? = null
+    private var showAllHistory: Boolean = false
+    private var cachedHistory: List<ArchivedCallEntry> = emptyList()
+    private var cachedRecordings: List<CallRecordingItem> = emptyList()
 
     private val playerHandler = Handler(Looper.getMainLooper())
     private val playerTicker = object : Runnable {
@@ -125,8 +130,32 @@ class CallDetailsActivity : SimpleActivity() {
     private fun setupHeader() {
         binding.detailsBtnBack.setOnClickListener { finish() }
         binding.detailsName.text = callerName
-        binding.detailsNumber.text = phoneNumber.formatPhoneNumber()
+        val formattedNumber = phoneNumber.formatPhoneNumber()
+        binding.detailsNumber.text = formattedNumber
+        binding.detailsInfoNumber.text = formattedNumber
+        val geoRegion = try {
+            val locale = Locale.getDefault()
+            val parsed = PhoneNumberUtil.getInstance().parse(phoneNumber, locale.country)
+            PhoneNumberOfflineGeocoder.getInstance().getDescriptionForNumber(parsed, locale, locale.country).orEmpty()
+        } catch (_: Exception) {
+            ""
+        }
+        binding.detailsInfoRegion.text = if (geoRegion.isNotBlank()) "Mobile  |  $geoRegion" else "Mobile"
         SimpleContactsHelper(this).loadContactImage(photoUri, binding.detailsAvatar, callerName)
+
+        binding.detailsBtnViewAll.setOnClickListener {
+            showAllHistory = !showAllHistory
+            renderHistoryRows(cachedHistory, cachedRecordings)
+        }
+
+        binding.detailsAudioPermBanner.setOnClickListener {
+            val perm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Manifest.permission.READ_MEDIA_AUDIO
+            } else {
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            }
+            audioPermLauncher.launch(perm)
+        }
 
         refreshPinAndStatusUI()
 
@@ -323,6 +352,9 @@ class CallDetailsActivity : SimpleActivity() {
                     emptyList()
                 }
                 runOnUiThread {
+                    cachedHistory = history
+                    cachedRecordings = recordings
+                    binding.detailsAudioPermBanner.beVisibleIf(!hasAudioPerm)
                     renderHistoryRows(history, recordings)
                     renderRecordingsSection(recordings)
                 }
@@ -357,6 +389,8 @@ class CallDetailsActivity : SimpleActivity() {
         CallRecordingsHelper.togglePlayback(this, recording.uri) {
             runOnUiThread {
                 updatePlayerBarUI()
+                renderHistoryRows(cachedHistory, cachedRecordings)
+                renderRecordingsSection(cachedRecordings)
                 playerHandler.removeCallbacks(playerTicker)
                 if (CallRecordingsHelper.playingUri != null) {
                     playerHandler.post(playerTicker)
@@ -382,9 +416,23 @@ class CallDetailsActivity : SimpleActivity() {
             return
         }
 
-        history.forEachIndexed { idx, entry ->
-            val matchedRec = recordings.minByOrNull { kotlin.math.abs(it.dateModifiedSec - (entry.startTS / 1000L)) }
-                ?.takeIf { kotlin.math.abs(it.dateModifiedSec - (entry.startTS / 1000L)) <= 600L }
+        val hasMore = history.size > 3
+        binding.detailsBtnViewAll.beVisibleIf(hasMore)
+        if (hasMore) {
+            binding.detailsBtnViewAll.text = if (showAllHistory) "Show less" else "View all (${history.size})"
+        }
+        val visibleHistory = if (showAllHistory) history else history.take(3)
+
+        visibleHistory.forEachIndexed { idx, entry ->
+            val startSec = entry.startTS / 1000L
+            val endSec = startSec + entry.duration.coerceAtLeast(0).toLong()
+            val matchedRec = if (entry.duration > 0) {
+                recordings
+                    .filter { it.dateModifiedSec >= (startSec - 30L) && it.dateModifiedSec <= (endSec + 240L) }
+                    .minByOrNull { minOf(kotlin.math.abs(it.dateModifiedSec - endSec), kotlin.math.abs(it.dateModifiedSec - startSec)) }
+            } else {
+                null
+            }
 
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -439,12 +487,13 @@ class CallDetailsActivity : SimpleActivity() {
             row.addView(infoCol)
 
             if (matchedRec != null) {
+                val isRowPlaying = CallRecordingsHelper.playingUri == matchedRec.uri && CallRecordingsHelper.isPlaying()
                 val playBtn = TextView(this).apply {
-                    text = "▶"
+                    text = if (isRowPlaying) "⏸" else "▶"
                     gravity = Gravity.CENTER
-                    setTextColor(Color.parseColor("#EAEAEF"))
+                    setTextColor(if (isRowPlaying) Color.parseColor("#4ADE80") else Color.parseColor("#EAEAEF"))
                     textSize = 13f
-                    setBackgroundResource(R.drawable.bg_oneplus_segment_active)
+                    setBackgroundResource(if (isRowPlaying) R.drawable.bg_inline_call_pill else R.drawable.bg_oneplus_segment_active)
                     layoutParams = LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt())
                     setOnClickListener { ensureAudioAndPlay(matchedRec) }
                 }
@@ -453,7 +502,7 @@ class CallDetailsActivity : SimpleActivity() {
 
             container.addView(row)
 
-            if (idx < history.lastIndex) {
+            if (idx < visibleHistory.lastIndex) {
                 val div = View(this).apply {
                     layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (1 * dp).toInt().coerceAtLeast(1)).apply {
                         setMargins((14 * dp).toInt(), 0, (14 * dp).toInt(), 0)
@@ -496,12 +545,13 @@ class CallDetailsActivity : SimpleActivity() {
                 setTextColor(Color.parseColor("#787880"))
                 textSize = 11.5f
             })
+            val isRecPlaying = CallRecordingsHelper.playingUri == rec.uri && CallRecordingsHelper.isPlaying()
             val playBtn = TextView(this).apply {
-                text = "▶"
+                text = if (isRecPlaying) "⏸" else "▶"
                 gravity = Gravity.CENTER
-                setTextColor(Color.parseColor("#EAEAEF"))
+                setTextColor(if (isRecPlaying) Color.parseColor("#4ADE80") else Color.parseColor("#EAEAEF"))
                 textSize = 13f
-                setBackgroundResource(R.drawable.bg_oneplus_segment_active)
+                setBackgroundResource(if (isRecPlaying) R.drawable.bg_inline_call_pill else R.drawable.bg_oneplus_segment_active)
                 layoutParams = LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt())
                 setOnClickListener { ensureAudioAndPlay(rec) }
             }

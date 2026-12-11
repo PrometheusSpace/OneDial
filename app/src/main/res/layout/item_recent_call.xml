@@ -131,16 +131,33 @@
             android:textSize="11sp"
             tools:text="Today 04:10 pm" />
 
-        <TextView
-            android:id="@+id/item_recents_duration"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:gravity="end"
-            android:maxLines="1"
-            android:textColor="#6E6E73"
-            android:textSize="10.5sp"
-            tools:text="33s" />
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical|end"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/item_recents_duration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:maxLines="1"
+                android:textColor="#6E6E73"
+                android:textSize="10.5sp"
+                tools:text="33s" />
+
+            <ImageView
+                android:id="@+id/item_recents_recording_icon"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@string/play_call_recording"
+                android:src="@drawable/ic_mic_recording"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </LinearLayout>
     </LinearLayout>
 
     <TextView
@@ -330,6 +347,20 @@
                 android:textColor="#C4C4CA"
                 android:textSize="12.5sp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/expanded_btn_add_contact"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_oneplus_segment_active"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="@string/add_number"
+            android:textColor="#DCDCE2"
+            android:textSize="12.5sp"
+            android:visibility="gone"
+            tools:visibility="visible" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

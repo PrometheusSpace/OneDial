@@ -91,11 +91,13 @@ class MainActivity : SimpleActivity() {
         setupOptionsMenu()
         refreshMenuItems()
         setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.iosBottomDockHolder))
-        ViewCompat.setOnApplyWindowInsetsListener(binding.mainCoordinator) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainHolder) { view, insets ->
             val topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
             view.setPadding(view.paddingLeft, topInset, view.paddingRight, view.paddingBottom)
+            binding.mainMenu.setPadding(binding.mainMenu.paddingLeft, topInset, binding.mainMenu.paddingRight, binding.mainMenu.paddingBottom)
             insets
         }
+        ViewCompat.requestApplyInsets(binding.mainHolder)
 
         EventBus.getDefault().register(this)
         launchedDialer = savedInstanceState?.getBoolean(OPEN_DIAL_PAD_AT_LAUNCH) ?: false

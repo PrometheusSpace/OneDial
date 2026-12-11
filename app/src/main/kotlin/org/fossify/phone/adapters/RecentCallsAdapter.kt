@@ -224,6 +224,12 @@ class RecentCallsAdapter(
         }
     }
 
+    override fun onDetachedFromRecyclerView(recyclerView: androidx.recyclerview.widget.RecyclerView) {
+        activePlayerTicker?.let { playerHandler.removeCallbacks(it) }
+        activePlayerTicker = null
+        super.onDetachedFromRecyclerView(recyclerView)
+    }
+
     override fun submitList(list: List<CallLogItem>?) {
         val layoutManager = recyclerView.layoutManager!!
         val recyclerViewState = layoutManager.onSaveInstanceState()
@@ -591,7 +597,7 @@ class RecentCallsAdapter(
                     val callDayCode = call.startTS.getDayCode()
                     val timePart = call.startTS.formatTime(activity)
                     text = when (callDayCode) {
-                        now.millis.getDayCode() -> "${activity.getString(R.string.today)} $timePart"
+                        now.millis.getDayCode() -> timePart
                         now.minusDays(1).millis.getDayCode() -> "${activity.getString(R.string.yesterday)} $timePart"
                         else -> call.startTS.formatDateOrTime(context, hideTimeOnOtherDays = false, showCurrentYear = false, hideTodaysDate = false).replace(",", "")
                     }
@@ -607,6 +613,17 @@ class RecentCallsAdapter(
                     setTextColor(mutedSecondaryColor)
                     beVisibleIf(shouldShowDuration)
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, currentFontSize * 0.65f)
+                }
+
+                // Samsung-style subtle mic icon right under timestamp when a native recording exists
+                val cachedRec = if (shouldShowDuration && !call.isUnknownNumber) {
+                    CallRecordingsHelper.findCachedRecordingForCall(call.phoneNumber, name, call.startTS, call.duration)
+                } else {
+                    null
+                }
+                itemRecentsRecordingIcon.beVisibleIf(cachedRec != null)
+                itemRecentsRecordingIcon.setOnClickListener {
+                    playRecordingForCall(call)
                 }
 
                 itemRecentsLocation.apply {
@@ -691,14 +708,23 @@ class RecentCallsAdapter(
                     expandedBtnSms.setOnClickListener {
                         activity.launchSendSMSIntent(call.phoneNumber)
                     }
-                    expandedBtnPlay.text = activity.getString(
-                        if (playingCallId == call.id && CallRecordingsHelper.playingUri != null) R.string.stop_label else R.string.play_label
-                    )
+                    val isThisPlaying = playingCallId == call.id && CallRecordingsHelper.playingUri != null
+                    expandedBtnPlay.text = activity.getString(if (isThisPlaying) R.string.stop_label else R.string.play_label)
+                    expandedBtnPlay.alpha = if (cachedRec != null || isThisPlaying || !CallRecordingsHelper.hasAudioPermission(activity)) 1.0f else 0.45f
+                    expandedBtnPlay.setTextColor(if (cachedRec != null || isThisPlaying) Color.parseColor("#60A5FA") else Color.parseColor("#DCDCE2"))
                     expandedBtnPlay.setOnClickListener {
                         playRecordingForCall(call)
                     }
                     expandedBtnTag.setOnClickListener {
                         showTagCallerDialog(call)
+                    }
+
+                    val showAddContact = matchingContact == null && !call.isUnknownNumber
+                    expandedBtnAddContact.beVisibleIf(showAddContact)
+                    if (showAddContact) {
+                        expandedBtnAddContact.setOnClickListener {
+                            activity.startAddContactIntent(call.phoneNumber)
+                        }
                     }
 
                     // Samsung-style live inline recording player bar
@@ -891,7 +917,8 @@ class RecentCallsAdapter(
                 context = activity,
                 phoneNumber = call.phoneNumber,
                 contactName = call.name,
-                callStartTsSec = call.startTS / 1000L
+                callStartTsSec = call.startTS / 1000L,
+                callDurationSec = call.duration
             )
             activity.runOnUiThread {
                 if (recording != null) {

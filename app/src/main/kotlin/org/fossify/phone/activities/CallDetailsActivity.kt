@@ -341,23 +341,100 @@ class CallDetailsActivity : SimpleActivity() {
     }
 
     private fun loadHistoryAndRecordings() {
-        RecentsHelper(this).getRecentCalls(queryLimit = Int.MAX_VALUE) { liveCalls ->
-            ensureBackgroundThread {
-                CallHistoryArchiveHelper.archiveCalls(this, liveCalls)
-                val history = CallHistoryArchiveHelper.getHistoryForNumber(this, phoneNumber)
-                val hasAudioPerm = hasAudioPermission()
-                val recordings = if (hasAudioPerm) {
-                    CallRecordingsHelper.findAllRecordingsForCaller(this, phoneNumber, callerName)
-                } else {
-                    emptyList()
+        ensureBackgroundThread {
+            val allNumbers = buildList {
+                if (phoneNumber.isNotBlank()) add(phoneNumber)
+                matchedContact?.phoneNumbers?.forEach { pn ->
+                    if (pn.value.isNotBlank()) add(pn.value)
+                    if (pn.normalizedNumber.isNotBlank()) add(pn.normalizedNumber)
                 }
-                runOnUiThread {
-                    cachedHistory = history
-                    cachedRecordings = recordings
-                    binding.detailsAudioPermBanner.beVisibleIf(!hasAudioPerm)
-                    renderHistoryRows(history, recordings)
-                    renderRecordingsSection(recordings)
+            }.distinct()
+
+            val targetKeys = allNumbers
+                .map { it.filter { c -> c.isDigit() }.let { d -> if (d.length >= 10) d.takeLast(10) else d } }
+                .filter { it.isNotEmpty() }
+                .toSet()
+
+            // Direct CallLog query (no Int.MAX_VALUE limit that some OEMs drop) + merge with forever archive
+            val merged = LinkedHashMap<String, ArchivedCallEntry>()
+            try {
+                val projection = arrayOf(
+                    Calls.NUMBER,
+                    Calls.CACHED_NAME,
+                    Calls.DATE,
+                    Calls.DURATION,
+                    Calls.TYPE
+                )
+                contentResolver.query(
+                    Calls.CONTENT_URI,
+                    projection,
+                    null,
+                    null,
+                    "${Calls.DATE} DESC"
+                )?.use { cursor ->
+                    val numCol = cursor.getColumnIndex(Calls.NUMBER)
+                    val nameCol = cursor.getColumnIndex(Calls.CACHED_NAME)
+                    val dateCol = cursor.getColumnIndex(Calls.DATE)
+                    val durCol = cursor.getColumnIndex(Calls.DURATION)
+                    val typeCol = cursor.getColumnIndex(Calls.TYPE)
+                    while (cursor.moveToNext()) {
+                        val num = if (numCol >= 0) cursor.getString(numCol).orEmpty() else ""
+                        val key = num.filter { it.isDigit() }.let { if (it.length >= 10) it.takeLast(10) else it }
+                        if (key.isEmpty() || key !in targetKeys) continue
+                        val ts = if (dateCol >= 0) cursor.getLong(dateCol) else 0L
+                        val dur = if (durCol >= 0) cursor.getInt(durCol) else 0
+                        val type = if (typeCol >= 0) cursor.getInt(typeCol) else Calls.INCOMING_TYPE
+                        val name = if (nameCol >= 0) cursor.getString(nameCol).orEmpty().ifBlank { callerName } else callerName
+                        val dedupId = "${key}_${ts}_${type}"
+                        merged[dedupId] = ArchivedCallEntry(
+                            phoneNumber = num,
+                            normalizedKey = key,
+                            name = name,
+                            startTS = ts,
+                            duration = dur,
+                            type = type,
+                            simID = 0
+                        )
+                    }
                 }
+            } catch (_: Exception) {
+            }
+
+            // Merge archived forever history for all numbers of this contact
+            allNumbers.forEach { num ->
+                CallHistoryArchiveHelper.getHistoryForNumber(this, num).forEach { archived ->
+                    val dedupId = "${archived.normalizedKey}_${archived.startTS}_${archived.type}"
+                    val existing = merged[dedupId]
+                    if (existing == null) {
+                        merged[dedupId] = archived
+                    } else if (existing.simID == 0 && archived.simID > 0) {
+                        merged[dedupId] = existing.copy(simID = archived.simID)
+                    }
+                }
+            }
+
+            val history = merged.values.sortedByDescending { it.startTS }
+            val hasAudioPerm = hasAudioPermission()
+            val callWindows = history
+                .filter { it.duration > 0 }
+                .map { (it.startTS / 1000L) to ((it.startTS / 1000L) + it.duration.toLong()) }
+            val recordings = if (hasAudioPerm) {
+                CallRecordingsHelper.findAllRecordingsForCaller(
+                    context = this,
+                    phoneNumber = phoneNumber,
+                    contactName = callerName,
+                    extraNumbers = allNumbers,
+                    callWindowsSec = callWindows
+                )
+            } else {
+                emptyList()
+            }
+            runOnUiThread {
+                cachedHistory = history
+                cachedRecordings = recordings
+                binding.detailsAudioPermBanner.beVisibleIf(!hasAudioPerm)
+                renderHistoryRows(history, recordings)
+                renderRecordingsSection(recordings)
             }
         }
     }
@@ -416,12 +493,12 @@ class CallDetailsActivity : SimpleActivity() {
             return
         }
 
-        val hasMore = history.size > 3
+        val hasMore = history.size > 10
         binding.detailsBtnViewAll.beVisibleIf(hasMore)
         if (hasMore) {
             binding.detailsBtnViewAll.text = if (showAllHistory) "Show less" else "View all (${history.size})"
         }
-        val visibleHistory = if (showAllHistory) history else history.take(3)
+        val visibleHistory = if (showAllHistory) history else history.take(10)
 
         visibleHistory.forEachIndexed { idx, entry ->
             val startSec = entry.startTS / 1000L

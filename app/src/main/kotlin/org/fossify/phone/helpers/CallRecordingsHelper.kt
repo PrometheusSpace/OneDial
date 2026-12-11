@@ -73,71 +73,83 @@ object CallRecordingsHelper {
 
     fun loadCallRecordings(context: Context): List<CallRecordingItem> {
         val results = mutableListOf<CallRecordingItem>()
-        val projection = mutableListOf(
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.DISPLAY_NAME,
-            MediaStore.Audio.Media.DATE_MODIFIED,
-            MediaStore.Audio.Media.DURATION
-        ).apply {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                add(MediaStore.Audio.Media.RELATIVE_PATH)
-            } else {
-                @Suppress("DEPRECATION")
-                add(MediaStore.Audio.Media.DATA)
-            }
-        }.toTypedArray()
-
-        val sortOrder = "${MediaStore.Audio.Media.DATE_MODIFIED} DESC"
-        try {
-            context.contentResolver.query(
-                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                projection,
-                null,
-                null,
-                sortOrder
-            )?.use { cursor ->
-                val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-                val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
-                val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
-                val durCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-                val pathCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    cursor.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
+        val seenKeys = HashSet<String>()
+        fun scanUri(contentUri: Uri, isFilesTable: Boolean) {
+            val projection = mutableListOf(
+                MediaStore.MediaColumns._ID,
+                MediaStore.MediaColumns.DISPLAY_NAME,
+                MediaStore.MediaColumns.DATE_MODIFIED
+            ).apply {
+                if (!isFilesTable) {
+                    add(MediaStore.Audio.Media.DURATION)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    add(MediaStore.MediaColumns.RELATIVE_PATH)
                 } else {
                     @Suppress("DEPRECATION")
-                    cursor.getColumnIndex(MediaStore.Audio.Media.DATA)
+                    add(MediaStore.MediaColumns.DATA)
                 }
+            }.toTypedArray()
 
-                while (cursor.moveToNext() && results.size < 2000) {
-                    val path = if (pathCol >= 0) cursor.getString(pathCol).orEmpty().lowercase(Locale.US) else ""
-                    val rawName = cursor.getString(nameCol).orEmpty()
-                    val cleanName = rawName.substringBeforeLast('.').ifEmpty { rawName }
-                    val lowerName = cleanName.lowercase(Locale.US)
+            val sortOrder = "${MediaStore.MediaColumns.DATE_MODIFIED} DESC"
+            val audioExts = setOf("mp3", "m4a", "amr", "aac", "ogg", "wav", "3gp", "opus", "awb")
+            try {
+                context.contentResolver.query(contentUri, projection, null, null, sortOrder)?.use { cursor ->
+                    val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+                    val nameCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+                    val dateCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+                    val durCol = if (!isFilesTable) cursor.getColumnIndex(MediaStore.Audio.Media.DURATION) else -1
+                    val pathCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
+                    }
 
-                    val isCallRecording = path.contains("call") ||
-                        path.contains("record") ||
-                        path.contains("phonerecord") ||
-                        path.contains("soundrecorder") ||
-                        lowerName.contains("call") ||
-                        lowerName.contains("record") ||
-                        ONEPLUS_NAME_TIMESTAMP_REGEX.matches(cleanName)
-                    if (!isCallRecording) continue
+                    while (cursor.moveToNext() && results.size < 2500) {
+                        val rawName = cursor.getString(nameCol).orEmpty()
+                        if (rawName.isBlank()) continue
+                        val ext = rawName.substringAfterLast('.', "").lowercase(Locale.US)
+                        if (isFilesTable && ext !in audioExts) continue
 
-                    val id = cursor.getLong(idCol)
-                    val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-                    results.add(
-                        CallRecordingItem(
-                            id = id,
-                            uri = uri,
-                            displayName = cleanName,
-                            dateModifiedSec = cursor.getLong(dateCol),
-                            durationMs = cursor.getLong(durCol)
+                        val path = if (pathCol >= 0) cursor.getString(pathCol).orEmpty().lowercase(Locale.US) else ""
+                        val cleanName = rawName.substringBeforeLast('.').ifEmpty { rawName }
+                        val lowerName = cleanName.lowercase(Locale.US)
+
+                        val isCallRecording = path.contains("call") ||
+                            path.contains("record") ||
+                            path.contains("phonerecord") ||
+                            path.contains("soundrecorder") ||
+                            lowerName.contains("call") ||
+                            lowerName.contains("record") ||
+                            ONEPLUS_NAME_TIMESTAMP_REGEX.matches(cleanName)
+                        if (!isCallRecording) continue
+
+                        val dateSec = cursor.getLong(dateCol)
+                        val dedupKey = "${lowerName}_$dateSec"
+                        if (!seenKeys.add(dedupKey)) continue
+
+                        val id = cursor.getLong(idCol)
+                        val uri = ContentUris.withAppendedId(contentUri, id)
+                        val durMs = if (durCol >= 0) cursor.getLong(durCol) else 0L
+                        results.add(
+                            CallRecordingItem(
+                                id = id,
+                                uri = uri,
+                                displayName = cleanName,
+                                dateModifiedSec = dateSec,
+                                durationMs = durMs
+                            )
                         )
-                    )
+                    }
                 }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
         }
-        return results
+
+        scanUri(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, isFilesTable = false)
+        scanUri(MediaStore.Files.getContentUri("external"), isFilesTable = true)
+        return results.sortedByDescending { it.dateModifiedSec }
     }
 
     /**
@@ -209,17 +221,27 @@ object CallRecordingsHelper {
     fun findAllRecordingsForCaller(
         context: Context,
         phoneNumber: String,
-        contactName: String
+        contactName: String,
+        extraNumbers: List<String> = emptyList(),
+        callWindowsSec: List<Pair<Long, Long>> = emptyList()
     ): List<CallRecordingItem> {
         val all = getCachedRecordings(context, forceRefresh = true)
         if (all.isEmpty()) return emptyList()
-        val targetDigits = phoneNumber.filter { it.isDigit() }.let { if (it.length >= 10) it.takeLast(10) else it }
+        val digitTargets = (listOf(phoneNumber) + extraNumbers)
+            .map { it.filter { c -> c.isDigit() } }
+            .map { if (it.length >= 10) it.takeLast(10) else it }
+            .filter { it.length >= 7 }
+            .distinct()
         val cleanName = contactName.trim().lowercase(Locale.US)
         return all.filter { item ->
             val lower = item.displayName.lowercase(Locale.US)
             val itemDigits = item.displayName.filter { it.isDigit() }
-            (targetDigits.length >= 7 && itemDigits.contains(targetDigits)) ||
-                (cleanName.length >= 3 && lower.contains(cleanName))
+            val byDigits = digitTargets.any { itemDigits.contains(it) }
+            val byName = cleanName.length >= 3 && lower.contains(cleanName)
+            val byTimestamp = callWindowsSec.any { (startSec, endSec) ->
+                item.dateModifiedSec >= (startSec - 30L) && item.dateModifiedSec <= (endSec + 240L)
+            }
+            byDigits || byName || byTimestamp
         }
     }
 

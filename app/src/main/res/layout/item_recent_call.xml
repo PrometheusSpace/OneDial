@@ -9,9 +9,9 @@
     android:clickable="true"
     android:focusable="true"
     android:foreground="@drawable/selector"
-    android:paddingStart="@dimen/normal_margin"
+    android:paddingStart="10dp"
     android:paddingTop="6dp"
-    android:paddingEnd="@dimen/small_margin"
+    android:paddingEnd="4dp"
     android:paddingBottom="6dp">
 
     <ImageView
@@ -31,7 +31,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/small_margin"
-        android:layout_marginEnd="8dp"
+        android:layout_marginEnd="4dp"
         android:ellipsize="end"
         android:fontFamily="sans-serif-medium"
         android:maxLines="2"
@@ -179,8 +179,9 @@
     <ImageView
         android:id="@+id/overflow_menu_icon"
         style="@style/OverflowMenuIconStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="28dp"
+        android:layout_height="36dp"
+        android:padding="4dp"
         app:layout_constraintBottom_toBottomOf="@+id/item_recents_type"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/item_recents_name" />

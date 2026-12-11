@@ -127,7 +127,7 @@ class RecentsFragment(
             override fun getSwipeDirs(rv: RecyclerView, vh: RecyclerView.ViewHolder): Int {
                 val pos = vh.bindingAdapterPosition
                 val item = recentsAdapter?.currentList?.getOrNull(pos)
-                return if (item is RecentCall && !item.isUnknownNumber) {
+                return if (item is RecentCall && !item.isUnknownNumber && recentsAdapter?.isRowExpanded(item.id) != true) {
                     ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
                 } else {
                     0

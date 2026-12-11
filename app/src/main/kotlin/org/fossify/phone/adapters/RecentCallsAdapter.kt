@@ -119,6 +119,10 @@ class RecentCallsAdapter(
         notifyDataSetChanged()
     }
 
+    fun isRowExpanded(callId: Int): Boolean {
+        return expandedCallId == callId || playingCallId == callId
+    }
+
     init {
         initDrawables()
         setupDragListener(true)
@@ -774,6 +778,10 @@ class RecentCallsAdapter(
                             playingCallId = null
                             activePlayerTicker?.let { t -> playerHandler.removeCallbacks(t) }
                             notifyDataSetChanged()
+                        }
+                        playerSeekbar.setOnTouchListener { v, _ ->
+                            v.parent?.requestDisallowInterceptTouchEvent(true)
+                            false
                         }
                         playerSeekbar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {

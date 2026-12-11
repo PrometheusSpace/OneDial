@@ -73,6 +73,10 @@ class MainActivity : SimpleActivity() {
     private var launchedDialer = false
     private var isDialpadSheetVisible = false
     private val dialpadBuffer = StringBuilder()
+    private var dialpadDragTracking = false
+    private var dialpadDragTriggered = false
+    private var dialpadDragStartX = 0f
+    private var dialpadDragStartY = 0f
     private var pendingAudioPermissionCallback: ((Boolean) -> Unit)? = null
     private val audioPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -143,6 +147,47 @@ class MainActivity : SimpleActivity() {
         setupOnePlusDialpadSheet()
         setupIosBottomDock()
         Contact.sorting = config.sorting
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (binding.oneplusDialpadSheet.isVisible()) {
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    val rect = android.graphics.Rect()
+                    binding.oneplusDialpadSheet.getGlobalVisibleRect(rect)
+                    dialpadDragTracking = rect.contains(ev.rawX.toInt(), ev.rawY.toInt())
+                    dialpadDragTriggered = false
+                    dialpadDragStartX = ev.rawX
+                    dialpadDragStartY = ev.rawY
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (dialpadDragTracking && !dialpadDragTriggered) {
+                        val dy = ev.rawY - dialpadDragStartY
+                        val dx = kotlin.math.abs(ev.rawX - dialpadDragStartX)
+                        val threshold = 38f * resources.displayMetrics.density
+                        if (dy > threshold && dy > dx * 1.4f) {
+                            dialpadDragTriggered = true
+                            dialpadDragTracking = false
+                            val cancelEvent = MotionEvent.obtain(ev).apply {
+                                action = MotionEvent.ACTION_CANCEL
+                            }
+                            super.dispatchTouchEvent(cancelEvent)
+                            cancelEvent.recycle()
+                            setDialpadSheetVisible(false)
+                            return true
+                        }
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    dialpadDragTracking = false
+                    if (dialpadDragTriggered) {
+                        dialpadDragTriggered = false
+                        return true
+                    }
+                }
+            }
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onResume() {

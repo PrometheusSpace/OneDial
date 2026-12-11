@@ -693,7 +693,7 @@ class RecentCallsAdapter(
                     } else ""
                     itemRecentsExpandedMeta.text = "$formattedNum$simInfo$durInfo$tagDetail$ruleDetail"
 
-                    expandedBtnSim1.text = activity.getString(if (areMultipleSIMsAvailable) R.string.sim_1 else R.string.call_label)
+                    expandedBtnSim1Label.text = activity.getString(if (areMultipleSIMsAvailable) R.string.sim_1 else R.string.call_label)
                     expandedBtnSim2.beVisibleIf(areMultipleSIMsAvailable)
                     expandedBtnSim1.setOnClickListener {
                         if (areMultipleSIMsAvailable) {
@@ -709,20 +709,28 @@ class RecentCallsAdapter(
                         activity.launchSendSMSIntent(call.phoneNumber)
                     }
                     val isThisPlaying = playingCallId == call.id && CallRecordingsHelper.playingUri != null
-                    expandedBtnPlay.text = activity.getString(if (isThisPlaying) R.string.stop_label else R.string.play_label)
-                    expandedBtnPlay.alpha = if (cachedRec != null || isThisPlaying || !CallRecordingsHelper.hasAudioPermission(activity)) 1.0f else 0.45f
-                    expandedBtnPlay.setTextColor(if (cachedRec != null || isThisPlaying) Color.parseColor("#60A5FA") else Color.parseColor("#DCDCE2"))
+                    val hasRec = cachedRec != null || isThisPlaying
+                    expandedBtnPlayLabel.text = activity.getString(if (isThisPlaying) R.string.stop_label else R.string.play_label)
+                    expandedBtnPlay.alpha = if (hasRec || !CallRecordingsHelper.hasAudioPermission(activity)) 1.0f else 0.42f
+                    expandedBtnPlayIcon.applyColorFilter(if (hasRec) Color.parseColor("#60A5FA") else Color.parseColor("#DCDCE2"))
                     expandedBtnPlay.setOnClickListener {
                         playRecordingForCall(call)
                     }
+                    expandedBtnDetails.setOnClickListener {
+                        CallDetailsActivity.start(activity, call.phoneNumber, name, call.photoUri)
+                    }
+
+                    expandedBtnTag.text = activeTag?.tag?.take(14)?.let { "Tag: $it" } ?: "Add tag"
                     expandedBtnTag.setOnClickListener {
                         showTagCallerDialog(call)
                     }
 
-                    val showAddContact = matchingContact == null && !call.isUnknownNumber
-                    expandedBtnAddContact.beVisibleIf(showAddContact)
-                    if (showAddContact) {
-                        expandedBtnAddContact.setOnClickListener {
+                    val isSaved = matchingContact != null
+                    expandedBtnAddContact.text = if (isSaved) "View Contact" else "Add to Contacts"
+                    expandedBtnAddContact.setOnClickListener {
+                        if (isSaved) {
+                            launchContactDetailsIntent(matchingContact)
+                        } else {
                             activity.startAddContactIntent(call.phoneNumber)
                         }
                     }

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_launcher_name" translatable="false">OneDial</string>
-    <string name="app_name" translatable="false">OneDial</string>
     <string name="about_footer" translatable="false">OneDial — Enhanced Dialer</string>
     <string name="customize_colors_summary" translatable="false">Customize OneDial theme colors</string>
     <string name="shared_theme_note" translatable="false">Customize OneDial theme colors</string>

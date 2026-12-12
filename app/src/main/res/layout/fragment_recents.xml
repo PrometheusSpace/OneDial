@@ -34,8 +34,9 @@
                 android:id="@+id/recents_filter_chip"
                 android:layout_width="wrap_content"
                 android:layout_height="32dp"
-                android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
+                android:layout_marginEnd="6dp"
+                android:layout_toStartOf="@+id/recents_settings_btn"
                 android:background="@drawable/bg_ios_action_pill"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
@@ -43,6 +44,18 @@
                 android:text="@string/filter_all_calls"
                 android:textColor="@android:color/white"
                 android:textSize="12sp" />
+
+            <ImageView
+                android:id="@+id/recents_settings_btn"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/settings"
+                android:padding="6dp"
+                android:src="@drawable/ic_settings_cog_vector"
+                app:tint="#8A8A90" />
         </RelativeLayout>
     </LinearLayout>
 

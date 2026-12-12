@@ -1,6 +1,7 @@
 package org.fossify.phone.fragments
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -28,6 +29,7 @@ import org.fossify.commons.models.RadioItem
 import org.fossify.commons.models.contacts.Contact
 import org.fossify.phone.R
 import org.fossify.phone.activities.MainActivity
+import org.fossify.phone.activities.SettingsActivity
 import org.fossify.phone.activities.SimpleActivity
 import org.fossify.phone.adapters.RecentCallsAdapter
 import org.fossify.phone.databinding.FragmentRecentsBinding
@@ -91,6 +93,10 @@ class RecentsFragment(
 
         binding.recentsFilterChip.setOnClickListener {
             showCallLogFilterDialog()
+        }
+
+        binding.recentsSettingsBtn.setOnClickListener {
+            activity?.startActivity(Intent(activity, SettingsActivity::class.java))
         }
 
         binding.recentsOneplusHeader.setOnClickListener {

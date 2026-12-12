@@ -477,7 +477,7 @@ class RecentsFragment(
     }
 
     private fun getRecentCalls(loadAll: Boolean, callback: (List<CallLogItem>) -> Unit) {
-        val queryCount = if (loadAll) Int.MAX_VALUE else RecentsHelper.QUERY_LIMIT
+        val queryCount = if (loadAll) 250 else RecentsHelper.QUERY_LIMIT
         val existingRecentCalls = allRecentCalls.filterIsInstance<RecentCall>()
 
         with(recentsHelper) {

@@ -24,6 +24,9 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import androidx.appcompat.widget.PopupMenu
+import android.transition.AutoTransition
+import android.transition.TransitionManager
+import android.view.animation.DecelerateInterpolator
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.SimpleItemAnimator
 import com.bumptech.glide.Glide
@@ -115,8 +118,21 @@ class RecentCallsAdapter(
     private var activePlayerTicker: Runnable? = null
 
     fun toggleExpanded(callId: Int) {
-        expandedCallId = if (expandedCallId == callId) null else callId
-        notifyDataSetChanged()
+        val prevId = expandedCallId
+        val nextId = if (prevId == callId) null else callId
+        expandedCallId = nextId
+
+        val prevPos = if (prevId != null) currentList.indexOfFirst { it is RecentCall && it.id == prevId } else -1
+        val nextPos = if (nextId != null) currentList.indexOfFirst { it is RecentCall && it.id == nextId } else -1
+
+        val transition = AutoTransition().apply {
+            duration = 180L
+            interpolator = DecelerateInterpolator()
+        }
+        TransitionManager.beginDelayedTransition(recyclerView, transition)
+
+        if (prevPos >= 0) notifyItemChanged(prevPos)
+        if (nextPos >= 0 && nextPos != prevPos) notifyItemChanged(nextPos)
     }
 
     fun isRowExpanded(callId: Int): Boolean {

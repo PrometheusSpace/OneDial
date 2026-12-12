@@ -164,8 +164,8 @@ class MainActivity : SimpleActivity() {
                     if (dialpadDragTracking && !dialpadDragTriggered) {
                         val dy = ev.rawY - dialpadDragStartY
                         val dx = kotlin.math.abs(ev.rawX - dialpadDragStartX)
-                        val threshold = 38f * resources.displayMetrics.density
-                        if (dy > threshold && dy > dx * 1.4f) {
+                        val threshold = 72f * resources.displayMetrics.density
+                        if (dy > threshold && dy > dx * 1.6f) {
                             dialpadDragTriggered = true
                             dialpadDragTracking = false
                             val cancelEvent = MotionEvent.obtain(ev).apply {

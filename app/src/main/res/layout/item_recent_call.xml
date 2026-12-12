@@ -38,7 +38,7 @@
         android:singleLine="false"
         android:textDirection="ltr"
         android:textSize="16sp"
-        app:layout_constraintEnd_toStartOf="@+id/item_recents_right_meta"
+        app:layout_constraintEnd_toStartOf="@+id/overflow_menu_icon"
         app:layout_constraintStart_toEndOf="@+id/item_recents_image"
         app:layout_constraintTop_toTopOf="parent"
         tools:text="Amba Alok Ji" />
@@ -115,11 +115,11 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="2dp"
-        android:gravity="end"
-        android:orientation="vertical"
+        android:gravity="center_vertical|end"
+        android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="@+id/item_recents_type"
         app:layout_constraintEnd_toStartOf="@+id/overflow_menu_icon"
-        app:layout_constraintTop_toTopOf="@+id/item_recents_name">
+        app:layout_constraintTop_toTopOf="@+id/item_recents_type">
 
         <TextView
             android:id="@+id/item_recents_date_time"
@@ -129,35 +129,28 @@
             android:maxLines="1"
             android:textColor="#6E6E73"
             android:textSize="11sp"
-            tools:text="Today 04:10 pm" />
+            tools:text="04:10 pm" />
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/item_recents_duration"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center_vertical|end"
-            android:orientation="horizontal">
+            android:layout_marginStart="6dp"
+            android:gravity="end"
+            android:maxLines="1"
+            android:textColor="#6E6E73"
+            android:textSize="10.5sp"
+            tools:text="33s" />
 
-            <TextView
-                android:id="@+id/item_recents_duration"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:maxLines="1"
-                android:textColor="#6E6E73"
-                android:textSize="10.5sp"
-                tools:text="33s" />
-
-            <ImageView
-                android:id="@+id/item_recents_recording_icon"
-                android:layout_width="13dp"
-                android:layout_height="13dp"
-                android:layout_marginStart="4dp"
-                android:contentDescription="@string/play_call_recording"
-                android:src="@drawable/ic_mic_recording"
-                android:visibility="gone"
-                tools:visibility="visible" />
-        </LinearLayout>
+        <ImageView
+            android:id="@+id/item_recents_recording_icon"
+            android:layout_width="13dp"
+            android:layout_height="13dp"
+            android:layout_marginStart="5dp"
+            android:contentDescription="@string/play_call_recording"
+            android:src="@drawable/ic_mic_recording"
+            android:visibility="gone"
+            tools:visibility="visible" />
     </LinearLayout>
 
     <TextView

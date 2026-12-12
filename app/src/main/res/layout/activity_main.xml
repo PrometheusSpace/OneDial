@@ -31,7 +31,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_oneplus_dialpad_sheet"
+            android:clickable="true"
             android:elevation="12dp"
+            android:focusable="true"
             android:orientation="vertical"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
@@ -119,7 +121,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/hide_dialpad"
                     android:padding="12dp"
-                    android:src="@drawable/ic_dialpad_vector" />
+                    android:src="@drawable/ic_dialpad_vector"
+                    android:visibility="gone" />
 
                 <LinearLayout
                     android:id="@+id/op_call_sim1"

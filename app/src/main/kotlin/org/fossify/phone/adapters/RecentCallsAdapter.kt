@@ -754,7 +754,7 @@ class RecentCallsAdapter(
                             playerSeekbar.progress = pos
                             playerTimeCurrent.text = CallRecordingsHelper.formatMs(pos)
                             playerTimeTotal.text = CallRecordingsHelper.formatMs(dur)
-                            playerBtnToggle.text = if (CallRecordingsHelper.isPlaying()) "⏸" else "▶"
+                            playerBtnToggle.text = if (CallRecordingsHelper.isPlaying()) "❚❚" else "▶"
                         }
 
                         refreshInlinePlayer()

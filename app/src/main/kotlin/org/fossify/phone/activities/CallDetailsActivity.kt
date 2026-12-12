@@ -323,7 +323,7 @@ class CallDetailsActivity : SimpleActivity() {
         binding.detailsPlayerSeekbar.progress = pos
         binding.detailsPlayerCurrent.text = CallRecordingsHelper.formatMs(pos)
         binding.detailsPlayerTotal.text = CallRecordingsHelper.formatMs(dur)
-        binding.detailsPlayerToggle.text = if (CallRecordingsHelper.isPlaying()) "⏸" else "▶"
+        binding.detailsPlayerToggle.text = if (CallRecordingsHelper.isPlaying()) "❚❚" else "▶"
     }
 
     private fun loadContactAndHistory() {
@@ -417,7 +417,7 @@ class CallDetailsActivity : SimpleActivity() {
             val hasAudioPerm = hasAudioPermission()
             val callWindows = history
                 .filter { it.duration > 0 }
-                .map { (it.startTS / 1000L) to ((it.startTS / 1000L) + it.duration.toLong()) }
+                .map { Triple(it.startTS / 1000L, (it.startTS / 1000L) + it.duration.toLong(), it.duration) }
             val recordings = if (hasAudioPerm) {
                 CallRecordingsHelper.findAllRecordingsForCaller(
                     context = this,
@@ -505,8 +505,13 @@ class CallDetailsActivity : SimpleActivity() {
             val endSec = startSec + entry.duration.coerceAtLeast(0).toLong()
             val matchedRec = if (entry.duration > 0) {
                 recordings
-                    .filter { it.dateModifiedSec >= (startSec - 30L) && it.dateModifiedSec <= (endSec + 240L) }
-                    .minByOrNull { minOf(kotlin.math.abs(it.dateModifiedSec - endSec), kotlin.math.abs(it.dateModifiedSec - startSec)) }
+                    .filter { rec ->
+                        val timeOk = rec.dateModifiedSec in (endSec - 15L)..(endSec + 45L)
+                        val recDur = (rec.durationMs / 1000L).toInt()
+                        val durOk = recDur <= 0 || kotlin.math.abs(recDur - entry.duration) <= 25
+                        timeOk && durOk
+                    }
+                    .minByOrNull { kotlin.math.abs(it.dateModifiedSec - endSec) }
             } else {
                 null
             }
@@ -566,7 +571,7 @@ class CallDetailsActivity : SimpleActivity() {
             if (matchedRec != null) {
                 val isRowPlaying = CallRecordingsHelper.playingUri == matchedRec.uri && CallRecordingsHelper.isPlaying()
                 val playBtn = TextView(this).apply {
-                    text = if (isRowPlaying) "⏸" else "▶"
+                    text = if (isRowPlaying) "❚❚" else "▶"
                     gravity = Gravity.CENTER
                     setTextColor(if (isRowPlaying) Color.parseColor("#4ADE80") else Color.parseColor("#EAEAEF"))
                     textSize = 13f
@@ -624,7 +629,7 @@ class CallDetailsActivity : SimpleActivity() {
             })
             val isRecPlaying = CallRecordingsHelper.playingUri == rec.uri && CallRecordingsHelper.isPlaying()
             val playBtn = TextView(this).apply {
-                text = if (isRecPlaying) "⏸" else "▶"
+                text = if (isRecPlaying) "❚❚" else "▶"
                 gravity = Gravity.CENTER
                 setTextColor(if (isRecPlaying) Color.parseColor("#4ADE80") else Color.parseColor("#EAEAEF"))
                 textSize = 13f

@@ -223,7 +223,7 @@ object CallRecordingsHelper {
         phoneNumber: String,
         contactName: String,
         extraNumbers: List<String> = emptyList(),
-        callWindowsSec: List<Pair<Long, Long>> = emptyList()
+        callWindowsSec: List<Triple<Long, Long, Int>> = emptyList()
     ): List<CallRecordingItem> {
         val all = getCachedRecordings(context, forceRefresh = true)
         if (all.isEmpty()) return emptyList()
@@ -238,10 +238,13 @@ object CallRecordingsHelper {
             val itemDigits = item.displayName.filter { it.isDigit() }
             val byDigits = digitTargets.any { itemDigits.contains(it) }
             val byName = cleanName.length >= 3 && lower.contains(cleanName)
-            val byTimestamp = callWindowsSec.any { (startSec, endSec) ->
-                item.dateModifiedSec >= (startSec - 30L) && item.dateModifiedSec <= (endSec + 240L)
+            val recDurSec = (item.durationMs / 1000L).toInt()
+            val byExactCallWindow = callWindowsSec.any { (_, endSec, callDurSec) ->
+                val timeMatch = item.dateModifiedSec in (endSec - 15L)..(endSec + 35L)
+                val durMatch = recDurSec <= 0 || abs(recDurSec - callDurSec) <= 20
+                timeMatch && durMatch
             }
-            byDigits || byName || byTimestamp
+            byDigits || byName || byExactCallWindow
         }
     }
 

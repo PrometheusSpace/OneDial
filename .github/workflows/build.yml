@@ -70,21 +70,21 @@ jobs:
           }
 
       - name: Upload OnePlus Debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: OneDial-OnePlus-Debug-APK
           path: app/build/outputs/apk/foss/debug/*.apk
           if-no-files-found: error
 
       - name: Upload Release APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: OneDial-Release-APK
           path: app/build/outputs/apk/gplay/release/*.apk
           if-no-files-found: error
 
       - name: Upload Google Play Store AAB
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: OneDial-PlayStore-AAB
           path: app/build/outputs/bundle/gplayRelease/*.aab

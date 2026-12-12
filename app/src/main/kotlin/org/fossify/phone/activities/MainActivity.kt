@@ -98,7 +98,6 @@ class MainActivity : SimpleActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainHolder) { view, insets ->
             val topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
             view.setPadding(view.paddingLeft, topInset, view.paddingRight, view.paddingBottom)
-            binding.mainMenu.setPadding(binding.mainMenu.paddingLeft, topInset, binding.mainMenu.paddingRight, binding.mainMenu.paddingBottom)
             insets
         }
         ViewCompat.requestApplyInsets(binding.mainHolder)
@@ -151,29 +150,31 @@ class MainActivity : SimpleActivity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (binding.oneplusDialpadSheet.isVisible()) {
+            val sheet = binding.oneplusDialpadSheet
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     val rect = android.graphics.Rect()
-                    binding.oneplusDialpadSheet.getGlobalVisibleRect(rect)
+                    sheet.getGlobalVisibleRect(rect)
                     dialpadDragTracking = rect.contains(ev.rawX.toInt(), ev.rawY.toInt())
                     dialpadDragTriggered = false
                     dialpadDragStartX = ev.rawX
                     dialpadDragStartY = ev.rawY
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (dialpadDragTracking && !dialpadDragTriggered) {
+                    if (dialpadDragTracking) {
                         val dy = ev.rawY - dialpadDragStartY
                         val dx = kotlin.math.abs(ev.rawX - dialpadDragStartX)
-                        val threshold = 72f * resources.displayMetrics.density
-                        if (dy > threshold && dy > dx * 1.6f) {
+                        val startSlop = 24f * resources.displayMetrics.density
+                        if (!dialpadDragTriggered && dy > startSlop && dy > dx * 1.5f) {
                             dialpadDragTriggered = true
-                            dialpadDragTracking = false
                             val cancelEvent = MotionEvent.obtain(ev).apply {
                                 action = MotionEvent.ACTION_CANCEL
                             }
                             super.dispatchTouchEvent(cancelEvent)
                             cancelEvent.recycle()
-                            setDialpadSheetVisible(false)
+                        }
+                        if (dialpadDragTriggered) {
+                            sheet.translationY = dy.coerceAtLeast(0f)
                             return true
                         }
                     }
@@ -182,6 +183,12 @@ class MainActivity : SimpleActivity() {
                     dialpadDragTracking = false
                     if (dialpadDragTriggered) {
                         dialpadDragTriggered = false
+                        val dismissDist = maxOf(140f * resources.displayMetrics.density, sheet.height * 0.35f)
+                        if (sheet.translationY >= dismissDist) {
+                            setDialpadSheetVisible(false)
+                        } else {
+                            sheet.animate().translationY(0f).setDuration(160L).start()
+                        }
                         return true
                     }
                 }

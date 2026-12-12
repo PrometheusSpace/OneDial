@@ -7,6 +7,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.provider.CallLog
 import android.util.AttributeSet
+import android.view.ContextThemeWrapper
+import android.view.Gravity
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -16,6 +19,7 @@ import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beGoneIf
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.getMyContactsCursor
+import org.fossify.commons.extensions.getPopupMenuTheme
 import org.fossify.commons.extensions.hasPermission
 import org.fossify.commons.extensions.isVisible
 import org.fossify.commons.extensions.launchSendSMSIntent
@@ -59,6 +63,8 @@ class RecentsFragment(
         private const val FILTER_SIM2 = 5
         private const val FILTER_TAGGED = 6
         private const val FILTER_TOGGLE_CLUBBING = 99
+        private const val SORT_NEWEST = 200
+        private const val SORT_LONGEST = 201
     }
 
     private lateinit var binding: FragmentRecentsBinding
@@ -68,6 +74,7 @@ class RecentsFragment(
 
     private var searchQuery: String? = null
     private var activeFilterMode: Int = FILTER_ALL
+    private var activeSortMode: Int = SORT_NEWEST
     private var recentsHelper = RecentsHelper(context)
 
     override fun onFinishInflate() {
@@ -181,30 +188,41 @@ class RecentsFragment(
 
     fun showCallLogFilterDialog() {
         val act = activity ?: return
-        val clubbingLabel = act.getString(
-            if (act.config.groupSubsequentCalls) R.string.toggle_clubbing_off else R.string.toggle_clubbing_on
-        )
-        val items = arrayListOf(
-            RadioItem(FILTER_ALL, act.getString(R.string.filter_all_calls)),
-            RadioItem(FILTER_MISSED, act.getString(R.string.filter_missed_calls)),
-            RadioItem(FILTER_INCOMING, act.getString(R.string.filter_incoming_calls)),
-            RadioItem(FILTER_OUTGOING, act.getString(R.string.filter_outgoing_calls)),
-            RadioItem(FILTER_SIM1, act.getString(R.string.filter_sim1_calls)),
-            RadioItem(FILTER_SIM2, act.getString(R.string.filter_sim2_calls)),
-            RadioItem(FILTER_TAGGED, act.getString(R.string.filter_tagged_calls)),
-            RadioItem(FILTER_TOGGLE_CLUBBING, clubbingLabel)
-        )
-        RadioGroupDialog(act, items, activeFilterMode, R.string.filter_call_log) { selected ->
-            val picked = selected as Int
-            if (picked == FILTER_TOGGLE_CLUBBING) {
-                act.config.groupSubsequentCalls = !act.config.groupSubsequentCalls
-                refreshItems(invalidate = true)
-            } else {
-                activeFilterMode = picked
-                updateFilterPillUI()
-                applyCurrentFilters()
+        val popup = PopupMenu(ContextThemeWrapper(act, act.getPopupMenuTheme()), binding.recentsFilterChip, Gravity.END)
+        val m = popup.menu
+        fun label(id: Int, text: String, selected: Boolean) = if (selected) "✓  $text" else "     $text"
+        m.add(0, FILTER_ALL, 0, label(FILTER_ALL, act.getString(R.string.filter_all_calls), activeFilterMode == FILTER_ALL))
+        m.add(0, FILTER_MISSED, 1, label(FILTER_MISSED, act.getString(R.string.filter_missed_calls), activeFilterMode == FILTER_MISSED))
+        m.add(0, FILTER_INCOMING, 2, label(FILTER_INCOMING, act.getString(R.string.filter_incoming_calls), activeFilterMode == FILTER_INCOMING))
+        m.add(0, FILTER_OUTGOING, 3, label(FILTER_OUTGOING, act.getString(R.string.filter_outgoing_calls), activeFilterMode == FILTER_OUTGOING))
+        m.add(0, FILTER_SIM1, 4, label(FILTER_SIM1, act.getString(R.string.filter_sim1_calls), activeFilterMode == FILTER_SIM1))
+        m.add(0, FILTER_SIM2, 5, label(FILTER_SIM2, act.getString(R.string.filter_sim2_calls), activeFilterMode == FILTER_SIM2))
+        m.add(0, FILTER_TAGGED, 6, label(FILTER_TAGGED, act.getString(R.string.filter_tagged_calls), activeFilterMode == FILTER_TAGGED))
+        m.add(1, SORT_NEWEST, 7, label(SORT_NEWEST, "Sort: Newest", activeSortMode == SORT_NEWEST))
+        m.add(1, SORT_LONGEST, 8, label(SORT_LONGEST, "Sort: Longest", activeSortMode == SORT_LONGEST))
+        val clubbingText = if (act.config.groupSubsequentCalls) "Clubbing: ON" else "Clubbing: OFF"
+        m.add(2, FILTER_TOGGLE_CLUBBING, 9, "     $clubbingText")
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                FILTER_TOGGLE_CLUBBING -> {
+                    act.config.groupSubsequentCalls = !act.config.groupSubsequentCalls
+                    refreshItems(invalidate = true)
+                }
+                SORT_NEWEST, SORT_LONGEST -> {
+                    activeSortMode = item.itemId
+                    updateFilterPillUI()
+                    applyCurrentFilters()
+                }
+                else -> {
+                    activeFilterMode = item.itemId
+                    updateFilterPillUI()
+                    applyCurrentFilters()
+                }
             }
+            true
         }
+        popup.show()
     }
 
     private fun updateFilterPillUI() {
@@ -217,7 +235,9 @@ class RecentsFragment(
             FILTER_TAGGED -> R.string.filter_tagged_calls
             else -> R.string.filter_all_calls
         }
-        binding.recentsFilterChip.text = "${context.getString(chipLabelRes)} ▾"
+        val base = if (activeFilterMode == FILTER_ALL) "Filter & Sort" else context.getString(chipLabelRes)
+        val sortTag = if (activeSortMode == SORT_LONGEST) " · Longest" else ""
+        binding.recentsFilterChip.text = "$base$sortTag ▾"
     }
 
     private fun matchesActiveFilter(call: RecentCall): Boolean {
@@ -233,9 +253,14 @@ class RecentsFragment(
     }
 
     private fun getBaseFilteredCalls(): List<CallLogItem> {
-        if (activeFilterMode == FILTER_ALL) return allRecentCalls
-        return allRecentCalls.filter { item ->
-            item is RecentCall && matchesActiveFilter(item)
+        if (activeFilterMode == FILTER_ALL && activeSortMode == SORT_NEWEST) return allRecentCalls
+        val matched = allRecentCalls
+            .filterIsInstance<RecentCall>()
+            .filter { matchesActiveFilter(it) }
+        return if (activeSortMode == SORT_LONGEST) {
+            matched.sortedByDescending { it.duration }
+        } else {
+            matched
         }
     }
 

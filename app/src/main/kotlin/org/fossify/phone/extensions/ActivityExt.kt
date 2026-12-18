@@ -56,11 +56,32 @@ fun Activity.startContactDetailsIntent(contact: Contact) {
     } else {
         ensureBackgroundThread {
             val lookupKey =
-                SimpleContactsHelper(this).getContactLookupKey((contact).rawId.toString())
-            val publicUri =
-                Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, lookupKey)
+                SimpleContactsHelper(this).getContactLookupKey(contact.rawId.toString())
+            val contactUri = if (lookupKey.isNotBlank()) {
+                ContactsContract.Contacts.getLookupUri(contact.contactId.toLong(), lookupKey)
+                    ?: Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, lookupKey)
+            } else {
+                Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_URI, contact.contactId.toString())
+            }
             runOnUiThread {
-                launchViewContactIntent(publicUri)
+                try {
+                    val viewIntent = Intent(Intent.ACTION_VIEW, contactUri).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(viewIntent)
+                } catch (_: Exception) {
+                    try {
+                        ContactsContract.QuickContact.showQuickContact(
+                            this,
+                            window.decorView,
+                            contactUri,
+                            ContactsContract.QuickContact.MODE_LARGE,
+                            null
+                        )
+                    } catch (_: Exception) {
+                        launchViewContactIntent(contactUri)
+                    }
+                }
             }
         }
     }

@@ -2,6 +2,8 @@ package org.fossify.phone.extensions
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
@@ -16,12 +18,50 @@ import org.fossify.commons.extensions.launchCallIntent
 import org.fossify.commons.extensions.openFullScreenIntentSettings
 import org.fossify.commons.extensions.openNotificationSettings
 import org.fossify.commons.extensions.telecomManager
+import org.fossify.commons.helpers.PERMISSION_CALL_PHONE
 import org.fossify.commons.helpers.PERMISSION_READ_PHONE_STATE
 import org.fossify.commons.models.contacts.Contact
 import org.fossify.phone.BuildConfig
 import org.fossify.phone.activities.DialerActivity
 import org.fossify.phone.activities.SimpleActivity
 import org.fossify.phone.dialogs.SelectSIMDialog
+
+@SuppressLint("MissingPermission")
+fun BaseSimpleActivity.placeDirectCall(recipient: String, handle: PhoneAccountHandle? = null) {
+    val cleanNumber = recipient.trim()
+    if (cleanNumber.isEmpty()) return
+    handlePermission(PERMISSION_CALL_PHONE) { granted ->
+        val uri = Uri.fromParts("tel", cleanNumber, null)
+        if (granted) {
+            try {
+                val extras = Bundle().apply {
+                    if (handle != null) {
+                        putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, handle)
+                    }
+                }
+                telecomManager.placeCall(uri, extras)
+                return@handlePermission
+            } catch (_: Exception) {
+            }
+            try {
+                val callIntent = Intent(Intent.ACTION_CALL, uri).apply {
+                    if (handle != null) {
+                        putExtra(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, handle)
+                    }
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(callIntent)
+                return@handlePermission
+            } catch (_: Exception) {
+            }
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, uri).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+        } catch (_: Exception) {
+            launchCallIntent(cleanNumber, handle)
+        }
+    }
+}
 
 fun SimpleActivity.startCallIntent(
     recipient: String,
@@ -33,10 +73,10 @@ fun SimpleActivity.startCallIntent(
             phoneNumber = recipient,
             forceSimSelector = forceSimSelector
         ) { handle ->
-            launchCallIntent(recipient, handle)
+            placeDirectCall(recipient, handle)
         }
     } else {
-        launchCallIntent(recipient, null)
+        placeDirectCall(recipient, null)
     }
 }
 
@@ -60,10 +100,10 @@ fun SimpleActivity.startCallWithConfirmationCheck(contact: Contact) {
             activity = this,
             callee = contact.getNameToDisplay()
         ) {
-            initiateCall(contact) { launchCallIntent(it) }
+            initiateCall(contact) { placeDirectCall(it, null) }
         }
     } else {
-        initiateCall(contact) { launchCallIntent(it) }
+        initiateCall(contact) { placeDirectCall(it, null) }
     }
 }
 
@@ -76,7 +116,7 @@ fun BaseSimpleActivity.callContactWithSim(
         val handle = getAvailableSIMCardLabels()
             .sortedBy { it.id }
             .getOrNull(wantedSimIndex)?.handle
-        launchCallIntent(recipient, handle)
+        placeDirectCall(recipient, handle)
     }
 }
 
